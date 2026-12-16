@@ -1,0 +1,300 @@
+// Expanded technology detail: the standalone chart, When?/How sure? readouts, scenarios and core
+// inputs for one technology, drawn with the vendored chart and card code of that sibling. Built once
+// per expanded technology and updated in place, so inputs keep focus while the chart redraws.
+
+import * as launchChart from '../vendor/launch/chart.js';
+import * as launchCards from '../vendor/launch/cards.js';
+import { CADENCE_LIMITS, SCENARIO_LABELS as LAUNCH_SCENARIOS, milestoneRows as launchMilestones, yearTicks as launchYearTicks } from '../vendor/launch/cadence.js';
+import { exponentFromLearningRate } from '../vendor/launch/model.js';
+import { formatCost, formatCostPerKg, formatPercent } from '../vendor/launch/format.js';
+import * as pvChart from '../vendor/pv/ui/chart.js';
+import * as pvCards from '../vendor/pv/ui/cards.js';
+import * as pvCadence from '../vendor/pv/core/cadence.js';
+import * as pv from '../vendor/pv/tech/pv.js';
+import * as laserChart from '../vendor/laser/ui/chart.js';
+import * as laserCards from '../vendor/laser/ui/cards.js';
+import * as laserCadence from '../vendor/laser/core/cadence.js';
+import * as laser from '../vendor/laser/tech/laser.js';
+import { exponent } from '../vendor/pv/core/learning.js';
+import { detailConfig, detailEdit, assertStandalonePayload } from './detail-model.js';
+
+const SCENARIOS = ['conservative', 'base', 'aggressive', 'custom'];
+
+// Field definitions: key in tech state, label, limits, and the display multiplier (percent fields).
+const FIELDS = {
+  launch: {
+    core: [
+      { key: 'c1', label: 'Starting launch cost, C₁ ($M)', min: 0.001, max: 1e6 },
+    ],
+    when: [{ key: 'targetPerKg', label: 'Target cost ($/kg)', min: 0.001, max: 1e6 }],
+    cadence: [
+      { key: 'startYear', label: 'Start year', min: CADENCE_LIMITS.startYearMin, max: CADENCE_LIMITS.startYearMax, int: true },
+      { key: 'first', label: 'First-year launches', min: CADENCE_LIMITS.firstYearMin, max: CADENCE_LIMITS.firstYearMax },
+      { key: 'growth', label: 'Annual growth (%)', min: 0, max: 100, pct: true },
+    ],
+  },
+  pv: {
+    core: [
+      { key: 'c0', label: 'Starting recurring cost, C₀ ($/W)', min: 0.001, max: 1e4 },
+      { key: 'q0', label: 'Starting cumulative production, Q₀ (MW)', min: pv.LIMITS.q0Min, max: pv.LIMITS.q0Max },
+      { key: 'specificPower', label: 'Specific power (W/kg, fixed)', min: pv.LIMITS.specificPowerMin, max: pv.LIMITS.specificPowerMax },
+    ],
+    when: [{ key: 'target', label: 'Target cost ($/W)', min: 0.0001, max: 1e4 }],
+    cadence: [
+      { key: 'startYear', label: 'Start year', min: pv.LIMITS.startYearMin, max: pv.LIMITS.startYearMax, int: true },
+      { key: 'first', label: 'First-year production (MW)', min: pv.LIMITS.firstMin, max: pv.LIMITS.firstMax },
+      { key: 'growth', label: 'Annual growth (%)', min: 0, max: pv.LIMITS.growthMaxPercent, pct: true },
+    ],
+  },
+  laser: {
+    core: [
+      { key: 'c0', label: 'Starting cost, C₀ ($/W optical)', min: 0.001, max: 1e4 },
+      { key: 'q0', label: 'Effective starting experience, Q₀ (MW optical)', min: laser.LIMITS.q0Min, max: laser.LIMITS.q0Max },
+      { key: 'kgPerKw', label: 'Specific mass (kg/kW optical, fixed)', min: laser.LIMITS.kgPerKwMin, max: laser.LIMITS.kgPerKwMax },
+      { key: 'efficiency', label: 'Wall-plug efficiency (%, fixed)', min: laser.LIMITS.efficiencyMinPercent, max: laser.LIMITS.efficiencyMaxPercent, pct: true },
+    ],
+    when: [{ key: 'target', label: 'Target cost ($/W optical)', min: 0.0001, max: 1e4 }],
+    cadence: [
+      { key: 'startYear', label: 'Start year', min: laser.LIMITS.startYearMin, max: laser.LIMITS.startYearMax, int: true },
+      { key: 'first', label: 'First-year production (MW optical)', min: laser.LIMITS.firstMin, max: laser.LIMITS.firstMax },
+      { key: 'growth', label: 'Annual growth (%)', min: 0, max: laser.LIMITS.growthMaxPercent, pct: true },
+    ],
+  },
+};
+
+const NAMES = { launch: 'Launch', pv: 'Space PV', laser: 'Laser' };
+
+const MODEL_NOTES = {
+  launch: 'Wright\'s Law over launch count: cost of launch n = C₁ × n^b, b = log₂(1 − learning rate). $/kg uses the standalone 100 t payload assumption (fixed here; a configurable payload comes with the next Launch simulator update). Launch cadence scenarios move only the calendar dates, never the cost curve. All values are illustrative.',
+  pv: 'Wright\'s Law over cumulative production: C(Q) = C₀ × (Q/Q₀)^b. Recurring manufacturing cost, excluding R&D and other sunk costs. $7/W at 200 MW and 250 W/kg are editable scenario assumptions, not measured totals. Production scenarios move only the calendar dates.',
+  laser: 'Wright\'s Law over effective cumulative optical capacity: C(Q) = C₀ × (Q/Q₀)^b. Q₀ is effective transferred manufacturing experience, a transfer-of-learning assumption, not measured production. Specific mass and wall-plug efficiency are fixed assumptions and do not learn. Radiator, power, bus and receiver are outside the boundary. Production scenarios are illustrative, not forecasts.',
+};
+
+function h(tag, attrs = {}, ...children) {
+  const node = tag === 'svg' ? document.createElementNS('http://www.w3.org/2000/svg', 'svg') : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.setAttribute('class', v);
+    else if (k === 'text') node.textContent = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children);
+  return node;
+}
+
+function readValue(id, state, f) {
+  if (f.key === 'first') return id === 'launch' ? state.cadence.firstYear : state.cadence.first;
+  if (f.key === 'growth') return state.cadence.growth * 100;
+  if (f.pct) return state[f.key] * 100;
+  return state[f.key];
+}
+
+const clean = (v) => String(parseFloat(Number(v).toPrecision(6)));
+
+export function buildDetail(container, id, { theme, onEdit, getState }) {
+  container.replaceChildren();
+  container.className = `detail s-${id}`;
+  const refs = { id, inputs: [], log: id !== 'launch' };
+  const message = h('p', { class: 'message', role: 'status', 'aria-live': 'polite' });
+  refs.message = message;
+
+  const numberField = (f, prefix) => {
+    const input = h('input', { id: `${prefix}-${f.key}`, type: 'number', min: String(f.min), max: String(f.max), step: 'any' });
+    input.addEventListener('change', () => {
+      const v = Number(input.value);
+      const ok = input.value !== '' && Number.isFinite(v) && v >= f.min && v <= f.max && (!f.int || Number.isInteger(v));
+      input.setAttribute('aria-invalid', String(!ok));
+      if (!ok) { message.textContent = `${f.label} must be ${f.int ? 'a whole number ' : ''}from ${f.min} to ${f.max}.`; return; }
+      message.textContent = '';
+      const value = f.pct ? v / 100 : v;
+      const field = f.key === 'first' || f.key === 'growth' ? f.key : f.key;
+      onEdit(detailEdit(id, getState(), field, value));
+    });
+    refs.inputs.push({ f, input });
+    return h('div', { class: 'field' }, h('label', { for: input.id, text: f.label }), input);
+  };
+
+  // Core inputs.
+  const lrRange = h('input', { id: 'd-lr', type: 'range', min: '0', max: '50', step: '0.1' });
+  const lrNumber = h('input', { type: 'number', min: '0', max: '50', step: '0.1', 'aria-label': `${NAMES[id]} expected learning rate (%)` });
+  const setLr = (v) => { const n = Number(v); if (Number.isFinite(n) && n >= 0 && n <= 50) onEdit({ lr: n / 100 }); };
+  lrRange.addEventListener('input', () => setLr(lrRange.value));
+  lrNumber.addEventListener('change', () => setLr(lrNumber.value));
+  refs.lrRange = lrRange; refs.lrNumber = lrNumber;
+  const sd = numberField({ key: 'sd', label: 'Learning-rate uncertainty (± percentage points, 1σ)', min: 0, max: 20, pct: true }, 'd');
+
+  const core = h('section', { class: 'core', 'aria-label': `${NAMES[id]} inputs` },
+    h('h3', { class: 'section-title', text: 'How does cost fall?' }),
+    h('div', { class: 'field' }, h('label', { for: 'd-lr', text: 'Expected learning rate (%)' }), h('div', { class: 'paired' }, lrRange, lrNumber)));
+  if (id === 'laser') {
+    const sp = h('select', { id: 'd-startingPoint' },
+      ...[['narrow', 'Narrow: $100/W at 0.01 MW'], ['base', 'Base: $30/W at 1 MW'], ['broad', 'Broad: $10/W at 10 MW'], ['custom', 'Custom']].map(([v, t]) => h('option', { value: v, text: t })));
+    sp.addEventListener('change', () => onEdit(detailEdit(id, getState(), 'startingPoint', sp.value)));
+    refs.startingPoint = sp;
+    core.append(h('div', { class: 'field' }, h('label', { for: sp.id, text: 'Starting point (C₀ and Q₀ together)' }), sp));
+  }
+  for (const f of FIELDS[id].core) core.append(numberField(f, 'd'));
+  if (id === 'launch') {
+    core.append(h('dl', { class: 'readouts' }, h('div', {}, h('dt', { text: 'Payload to orbit' }), h('dd', { text: '100 t (standalone assumption)' }))));
+  }
+
+  // Scenario controls.
+  const scenario = h('select', { id: 'd-scenario' }, ...SCENARIOS.map((s) => h('option', { value: s, text: LAUNCH_SCENARIOS[s] })));
+  scenario.addEventListener('change', () => onEdit(detailEdit(id, getState(), 'scenario', scenario.value)));
+  refs.scenario = scenario;
+  const whenFields = FIELDS[id].when.map((f) => numberField(f, 'd'));
+  core.append(h('h3', { class: 'section-title', text: 'Target and scenario' }), ...whenFields);
+  core.append(h('div', { class: 'field' }, h('label', { for: scenario.id, text: id === 'launch' ? 'Launch cadence scenario' : 'Production scenario' }), scenario));
+  for (const f of FIELDS[id].cadence) core.append(numberField(f, 'd'));
+  core.append(sd, message);
+
+  // Chart.
+  const svg = h('svg', { id: 'chart', role: 'img', 'aria-label': `${NAMES[id]} learning curve` });
+  refs.svg = svg;
+  const lin = h('button', { type: 'button', 'aria-pressed': String(!refs.log), text: 'Linear' });
+  const log = h('button', { type: 'button', 'aria-pressed': String(refs.log), text: 'Log–log' });
+  const setScale = (v) => { refs.log = v; lin.setAttribute('aria-pressed', String(!v)); log.setAttribute('aria-pressed', String(v)); refs.redraw?.(); };
+  lin.addEventListener('click', () => setScale(false));
+  log.addEventListener('click', () => setScale(true));
+  refs.strip = h('p', { class: 'milestone-strip' });
+  refs.chartUnits = h('span', { class: 'muted' });
+  const chartPanel = h('section', { class: 'chart-panel', 'aria-label': `${NAMES[id]} learning curve` },
+    h('div', { class: 'chart-head' }, h('p', { class: 'chart-title' }, `${NAMES[id]} learning curve `, refs.chartUnits),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Axis scale' }, lin, log)),
+    svg, refs.strip);
+
+  // When? and How sure?
+  const dd = () => h('dd');
+  refs.targetQ = dd(); refs.targetDate = dd(); refs.prob = dd(); refs.progress = dd(); refs.exp = dd(); refs.extra = dd();
+  refs.rows = h('tbody');
+  const costHead = { launch: '$/kg', pv: '$/W', laser: '$/W opt.' }[id];
+  const when = h('section', { class: 'editor when', 'aria-labelledby': 'd-when-h' },
+    h('div', { class: 'editor-head' }, h('h2', { id: 'd-when-h', text: 'When could we reach a cost?' })),
+    h('dl', { class: 'readouts when-result' },
+      h('div', {}, h('dt', { text: 'Target first achieved' }), refs.targetQ),
+      h('div', {}, h('dt', { text: 'Modeled date' }), refs.targetDate)),
+    h('table', { class: 'calendar-table' },
+      h('caption', { class: 'sr-only', text: 'Milestone progression' }),
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: costHead }), h('th', { scope: 'col', text: id === 'launch' ? 'Launch' : 'Cumulative' }), h('th', { scope: 'col', text: 'Modeled date' }))),
+      refs.rows),
+    h('p', { class: 'small muted', text: 'Modeled dates, not forecasts. Dates use the expected learning rate.' }));
+  const sure = h('section', { class: 'editor sure', 'aria-labelledby': 'd-sure-h' },
+    h('div', { class: 'editor-head' }, h('h2', { id: 'd-sure-h', text: 'How sure is this?' })),
+    h('p', { class: 'mc-legend' }, h('span', { class: 'swatch median' }), ' Median ', h('span', { class: 'swatch inner' }), ' 25th–75th percentile ', h('span', { class: 'swatch outer' }), ' 5th–95th percentile'),
+    h('dl', { class: 'readouts' }, h('div', { class: 'mc-probability' }, h('dt', { text: 'Probability of reaching the target' }), refs.prob)),
+    h('p', { class: 'small muted', text: 'Bands show 10,000 simulated learning rates. Probabilities are conditional on the assumed distribution, not forecasts.' }));
+  const details = h('details', { class: 'disclosure' }, h('summary', { text: 'Model details' }),
+    h('p', { class: 'note', text: MODEL_NOTES[id] }),
+    h('dl', { class: 'readouts' },
+      h('div', {}, h('dt', { text: 'Progress ratio' }), refs.progress),
+      h('div', {}, h('dt', { text: 'Exponent b' }), refs.exp),
+      h('div', {}, h('dt', { text: id === 'laser' ? 'Electrical in / waste heat per kW optical' : id === 'pv' ? 'Cost per kg at end of range' : 'Cost per launch at end of range' }), refs.extra)));
+  const deeper = h('aside', { class: 'deeper', 'aria-label': `${NAMES[id]} analysis` }, when, sure, details);
+
+  const link = h('a', { href: detailConfig(id, theme).simulatorUrl, target: '_blank', rel: 'noopener', text: 'Open full simulator ↗' });
+  refs.link = link;
+  container.append(
+    h('div', { class: 'detail-head' }, h('h2', { text: `${NAMES[id]}: detailed learning analysis` }), link),
+    h('div', { class: 'detail-grid' }, core, chartPanel, deeper));
+  return refs;
+}
+
+function setDd(dd, value, status = '') {
+  dd.replaceChildren(value);
+  if (status) dd.append(h('span', { class: 'status', text: status }));
+}
+
+export function updateDetail(refs, model, state) {
+  const { id } = refs;
+  if (document.activeElement !== refs.lrNumber) refs.lrNumber.value = (state.lr * 100).toFixed(1);
+  refs.lrRange.value = (state.lr * 100).toFixed(1);
+  refs.scenario.value = state.scenario;
+  if (refs.startingPoint) refs.startingPoint.value = state.startingPoint;
+  for (const { f, input } of refs.inputs) {
+    if (document.activeElement === input) continue;
+    let v = readValue(id, state, f);
+    if (id === 'laser' && (f.key === 'c0' || f.key === 'q0')) v = model[f.key];
+    input.value = clean(v);
+    input.removeAttribute('aria-invalid');
+  }
+  refs.redraw = () => drawDetail(refs, model, state);
+  refs.redraw();
+}
+
+function drawDetail(refs, model, state) {
+  const { id } = refs;
+  const b = model.bands();
+  const t = model.target;
+  if (id === 'launch') {
+    assertStandalonePayload(state);
+    const toN = (pts) => pts.map((p) => ({ n: p.q, cost: p.cost }));
+    const bands = { p5: toN(b.p5), p25: toN(b.p25), p50: toN(b.p50), p75: toN(b.p75), p95: toN(b.p95) };
+    launchChart.renderChart(refs.svg, bands.p50, {
+      logScale: refs.log,
+      target: { cost: t.value, perKg: t.displayValue, launch: t.q },
+      bands,
+      calendar: { label: `Modeled calendar year (${LAUNCH_SCENARIOS[state.scenario]})`, ticks: launchYearTicks(model.qMax, model.cadence, state.startYear) },
+    });
+    refs.chartUnits.textContent = '· $M per launch left · $/kg right (100 t payload)';
+    const finalCost = model.endOfRange.cost;
+    refs.strip.textContent = launchCards.milestoneStrip({ c1: state.c1, lr: state.lr, maxLaunches: model.qMax, finalCost, perKg: state.targetPerKg });
+    const rows = launchMilestones({ c1: state.c1, lr: state.lr, cadence: model.cadence, startYear: state.startYear, maxLaunches: model.qMax, targetPerKg: state.targetPerKg });
+    refs.rows.replaceChildren(...rows.map((r) => h('tr', { class: r.isTarget ? 'calendar-target' : '' },
+      h(r.isTarget ? 'th' : 'td', { text: formatCostPerKg(r.perKg) }),
+      h('td', { text: r.launch === null ? 'Not reached' : r.launch.toLocaleString('en-US') }),
+      h('td', { text: r.date ? `${r.date}${r.beyondRange ? ' †' : ''}` : '—' }))));
+    const card = launchCards.whenCard({ result: t.q === null ? { status: t.status } : { status: 'reached', launch: t.q }, perKg: state.targetPerKg, date: t.year === null ? null : t.label, datesOn: true });
+    setDd(refs.targetQ, t.q === null ? card.value : `Launch ${t.q.toLocaleString('en-US')}`, t.beyondRange ? 'Target reached beyond displayed range' : '');
+    setDd(refs.targetDate, t.year === null ? '—' : t.label);
+    const sure = launchCards.sureCard({ whenOn: true, probability: model.probability.value, targetCost: t.value, startingCost: state.c1, maxLaunches: model.qMax });
+    setDd(refs.prob, sure.value, sure.sub);
+    refs.progress.textContent = formatPercent(1 - state.lr);
+    refs.exp.textContent = exponentFromLearningRate(state.lr).toFixed(4);
+    refs.extra.textContent = formatCost(finalCost);
+    return;
+  }
+  const T = id === 'pv' ? pv : laser;
+  const chart = id === 'pv' ? pvChart : laserChart;
+  const cards = id === 'pv' ? pvCards : laserCards;
+  const cadence = id === 'pv' ? pvCadence : laserCadence;
+  const wpk = id === 'pv' ? state.specificPower : laser.wPerKg(state.kgPerKw);
+  const toQ = (pts) => pts.map((p) => ({ q: p.q, cost: p.cost }));
+  const bands = { p5: toQ(b.p5), p25: toQ(b.p25), p50: toQ(b.p50), p75: toQ(b.p75), p95: toQ(b.p95) };
+  const { q0, qMax, c0 } = model;
+  const doublings = Math.round(Math.log2(qMax / q0));
+  // Options built as in the sibling's own main.js.
+  chart.renderChart(refs.svg, bands.p50, {
+    logScale: refs.log,
+    target: { cost: t.value, q: t.q, label: T.fmt.cost(t.value), qLabel: t.q === null ? '' : T.fmt.q(t.q) },
+    bands,
+    calendar: { label: T.labels.xCalendar(T.SCENARIO_LABELS[state.scenario]), ticks: cadence.yearTicks(qMax, model.cadence, q0, state.startYear) },
+    doublings: Array.from({ length: doublings + 1 }, (_, k) => q0 * 2 ** k),
+    axes: {
+      x: T.labels.x,
+      y: T.labels.y,
+      y2: T.labels.y2(id === 'pv' ? wpk : state.kgPerKw),
+      formatX: (q) => T.fmt.q(q),
+      formatY: (c) => T.fmt.cost(c).replace('/W', ''),
+      formatY2: (v) => T.fmt.perKg(v).replace('/kg', ''),
+      toY2: (c) => T.perKg(c, wpk),
+    },
+  });
+  refs.chartUnits.textContent = T.labels.chartTitle(id === 'pv' ? wpk : state.kgPerKw);
+  const lrModel = { c0, q0, lr: state.lr };
+  const finalCost = model.endOfRange.cost;
+  refs.strip.textContent = cards.milestoneStrip({ model: lrModel, qMax, finalCost, target: t.value });
+  const rows = cadence.milestoneRows({ model: lrModel, cadence: model.cadence, startYear: state.startYear, qMax, ladder: T.LADDER, target: t.value });
+  refs.rows.replaceChildren(...rows.map((r) => h('tr', { class: r.isTarget ? 'calendar-target' : '' },
+    h(r.isTarget ? 'th' : 'td', { text: T.fmt.cost(r.value) }),
+    h('td', { text: r.q === null ? 'Not reached' : T.fmt.q(r.q) }),
+    h('td', { text: r.date ? `${r.date}${r.beyondRange ? ' †' : ''}` : '—' }))));
+  const card = cards.whenCard({ result: { status: t.status, q: t.q }, target: t.value, date: t.label });
+  setDd(refs.targetQ, t.q === null ? card.value : T.fmt.q(t.q), t.beyondRange ? 'Target reached beyond displayed range' : card.sub.startsWith('met') ? 'Met at start' : '');
+  setDd(refs.targetDate, t.year === null ? '—' : t.label);
+  const sure = cards.sureCard({ whenOn: true, probability: model.probability.value, target: t.value, c0, qMax });
+  setDd(refs.prob, sure.value, sure.sub);
+  refs.progress.textContent = T.fmt.percent(1 - state.lr);
+  refs.exp.textContent = exponent(state.lr).toFixed(4);
+  refs.extra.textContent = id === 'laser'
+    ? `${T.fmt.kw(laser.electricalIn(state.efficiency))} / ${T.fmt.kw(laser.wasteHeat(state.efficiency))}`
+    : T.fmt.perKg(T.perKg(finalCost, wpk));
+}

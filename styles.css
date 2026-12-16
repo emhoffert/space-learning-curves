@@ -1,0 +1,978 @@
+:root {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --text: #1d1f23;
+  --muted: #5d636e;
+  --border: #d9dbe0;
+  --grid: #eceef1;
+  --accent: #2f6fdf;
+  --error: #b42318;
+  --target: #0f766e;
+  --focus: #1d4ed8;
+  --add-bg: #f6f8fe;
+  --add-border: #7d9de8;
+  --when-bg: #e7f6f3;
+  --when-border: #bfe3dc;
+  --sure-bg: #eef3fe;
+  --sure-border: #c3d4fa;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121418;
+    --surface: #1b1e24;
+    --text: #e8eaed;
+    --muted: #a0a6b1;
+    --border: #343944;
+    --grid: #262a32;
+    --accent: #6ea1ff;
+    --error: #ff8a80;
+    --target: #2dd4bf;
+    --focus: #8ab4ff;
+    --add-bg: #1c2433;
+    --add-border: #5b7fc7;
+    --when-bg: #12312d;
+    --when-border: #2a6b62;
+    --sure-bg: #1a2640;
+    --sure-border: #3d5a99;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+
+
+.lede {
+  margin: 0;
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.9em;
+}
+
+
+
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field.inline {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.field.inline input {
+  margin-top: 5px;
+}
+
+label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.field.inline label {
+  font-weight: 400;
+}
+
+.paired {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.paired input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.paired input[type='number'] {
+  width: 5.5em;
+}
+
+input[type='number'] {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+select {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.calendar-field {
+  gap: 14px;
+}
+
+.cadence-note {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.cadence-note strong {
+  display: block;
+  color: var(--text);
+}
+
+input[type='range'],
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+.message {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--error);
+  font-size: 0.9rem;
+}
+
+.chart-panel.stale #chart,
+.chart-panel.stale .headline,
+main.stale .readouts,
+main.stale .calendar-table,
+main.stale .acard .card-result,
+.chart-panel.stale .milestone-strip {
+  opacity: 0.35;
+  transition: opacity 0.15s;
+}
+
+#chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#chart .grid line {
+  stroke: var(--grid);
+}
+
+#chart .axis-line {
+  stroke: var(--muted);
+}
+
+#chart .tick-label {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+#chart .axis-title {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#chart .curve {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+#chart .doubling circle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+#chart .mc-bands path {
+  fill: var(--accent);
+  stroke: none;
+}
+
+#chart .band-outer {
+  fill-opacity: 0.12;
+}
+
+#chart .band-inner {
+  fill-opacity: 0.24;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.mc-legend {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.swatch.median {
+  height: 3px;
+}
+
+.swatch.inner {
+  opacity: 0.24;
+}
+
+.swatch.outer {
+  opacity: 0.12;
+}
+
+.readouts .mc-probability {
+  grid-column: span 2;
+}
+
+.readouts .mc-probability dt {
+  font-weight: 600;
+  color: var(--text);
+}
+
+#chart .target-gap path {
+  fill: var(--target);
+  fill-opacity: 0.14;
+}
+
+#chart .target-line {
+  stroke: var(--target);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+#chart .target-guide {
+  stroke: var(--target);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+#chart .target-marker {
+  fill: var(--target);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+#chart .target-label {
+  fill: var(--target);
+  font-size: 12px;
+  font-weight: 600;
+  stroke: var(--surface);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.note {
+  margin: 4px 0 16px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.headline {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.headline p {
+  margin: 0;
+}
+
+.headline-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.headline-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.headline-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.readouts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.readouts div {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.readouts dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.readouts dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.target-panel {
+  margin-top: 20px;
+  padding-top: 4px;
+}
+
+.target-panel h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.readouts .target-subsidy dt {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.readouts dd .status {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.calendar-table {
+  width: 100%;
+  margin: 0 0 8px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-table th,
+.calendar-table td {
+  padding: 8px 8px 8px 0;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.calendar-table thead th {
+  border-top: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.calendar-table tbody th,
+.calendar-table td {
+  font-weight: 600;
+}
+
+.calendar-table td:nth-child(2),
+.calendar-table thead th:nth-child(2) {
+  text-align: right;
+  padding-right: 24px;
+}
+
+.calendar-table .calendar-target th {
+  color: var(--target);
+}
+
+.calendar-table .status {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+#chart .calendar-axis .tick-label {
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ---------- Layout ----------
+   Breakpoints come from content minimums, not device sizes:
+   - Three columns (core 272px | chart >= 560px | Go deeper 344px) need about
+     272 + 560 + 344 + gaps and padding = 1240px = 77.5rem.
+   - Two columns (chart >= 480px | 320px rail) need about 860px = 61rem.
+   - Below that, one column with normal page scroll (mobile).
+   At the two desktop layouts, when the viewport is at least 700px tall, the page is a
+   fixed-height workspace: panels scroll internally and the page itself does not. */
+
+main {
+  display: grid;
+  gap: 12px;
+  padding: 12px 16px 32px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'header' 'chart' 'core' 'deeper';
+}
+
+header {
+  grid-area: header;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.about {
+  max-width: 70ch;
+}
+
+.about[open] {
+  flex-basis: 100%;
+}
+
+/* Mobile-only row under the headline that leads to the Go deeper cards. */
+.go-deeper-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.go-deeper-title {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.go-deeper-preview {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 61rem) {
+  .go-deeper-link {
+    display: none;
+  }
+}
+
+/* The heading takes focus after the Go deeper link moves the page; mouse and touch users get no ring. */
+.deeper .section-title:focus {
+  outline: none;
+}
+
+.deeper .section-title:focus-visible {
+  outline: 3px solid var(--focus);
+}
+
+.chart-panel,
+.core,
+.deeper {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.chart-panel {
+  grid-area: chart;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.core {
+  grid-area: core;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.deeper {
+  grid-area: deeper;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+p.small {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Chart header and scale control */
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chart-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.chart-title .muted {
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.seg button {
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  min-height: 36px;
+}
+
+.seg button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--surface);
+}
+
+/* Headline */
+.headline {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+}
+
+.milestone-strip {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Disclosures and link-style buttons */
+.disclosure > summary,
+.about > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.9rem;
+  min-height: 36px;
+  display: list-item;
+  padding: 6px 0;
+}
+
+.disclosure[open] > summary {
+  margin-bottom: 4px;
+}
+
+.linkbtn {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  color: var(--accent);
+  text-decoration: underline;
+  min-height: 36px;
+  align-self: auto;
+}
+
+.more-inputs-row,
+.cadence-row,
+.editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.more-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.core[data-collapsed='true'] .more-inputs {
+  display: none;
+}
+
+input[type='number'],
+select,
+button {
+  min-height: 36px;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.switch input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+/* Cards */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.acard {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  height: 100%;
+  padding: 12px;
+  text-align: left;
+  border-radius: 12px;
+  border: 1.5px dashed var(--add-border);
+  background: var(--add-bg);
+}
+
+.acard .card-add,
+.acard .card-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.acard .card-result,
+.acard .card-error {
+  display: none;
+}
+
+.acard .plus {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.acard .promise,
+.acard .card-k,
+.acard .card-sub {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.acard .card-v {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.acard[data-state='active'],
+.acard[data-state='error'] {
+  border-style: solid;
+}
+
+.acard.when[data-state='active'] {
+  background: var(--when-bg);
+  border-color: var(--when-border);
+}
+
+.acard.sure[data-state='active'] {
+  background: var(--sure-bg);
+  border-color: var(--sure-border);
+}
+
+.acard.when[data-state='active'] .card-k {
+  color: var(--target);
+  font-weight: 600;
+}
+
+.acard[data-state='active'] .card-add,
+.acard[data-state='error'] .card-add {
+  display: none;
+}
+
+.acard[data-state='active'] .card-result {
+  display: flex;
+}
+
+.acard[data-state='error'] {
+  border-color: var(--error);
+}
+
+.acard[data-state='error'] .card-error {
+  display: block;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.acard[aria-expanded='true'] {
+  border-width: 2px;
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgb(29 78 216 / 0.18);
+}
+
+.acard.when[aria-expanded='true'][data-state='active'] {
+  border-color: var(--target);
+}
+
+/* Editors */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.editor.when {
+  border-color: var(--target);
+}
+
+.editor h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.when-result {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.when-result dd {
+  font-size: 1.05rem;
+}
+
+.deeper .readouts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.deeper .when-result {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.readouts .mc-probability {
+  grid-column: 1 / -1;
+}
+
+.calendar-table {
+  font-size: 0.95rem;
+}
+
+.calendar-table .calendar-target th,
+.calendar-table .calendar-target td {
+  background: var(--when-bg);
+}
+
+.calendar-table.no-dates th:nth-child(3),
+.calendar-table.no-dates td:nth-child(3) {
+  display: none;
+}
+
+.assumptions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.assumptions dt {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.assumptions dd {
+  margin: 0;
+}
+
+.cadence-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.core .readouts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Focus: always visible for keyboard users */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.editor h2:focus {
+  outline: none;
+}
+
+.editor h2:focus-visible {
+  outline: 3px solid var(--focus);
+}
+
+/* Mobile and touch: 44px targets */
+@media (max-width: 60.99rem) {
+  input[type='number'],
+  select,
+  button,
+  .linkbtn,
+  .switch,
+  .disclosure > summary,
+  .about > summary {
+    min-height: 44px;
+  }
+
+  .seg button {
+    min-height: 44px;
+  }
+
+  input[type='range'] {
+    height: 28px;
+  }
+
+  .headline-value {
+    font-size: 1.7rem;
+  }
+}
+
+/* Two columns: chart | rail (core above Go deeper) */
+@media (min-width: 61rem) {
+  main {
+    grid-template-columns: minmax(480px, 1fr) 320px;
+    grid-template-rows: auto minmax(0, max-content) minmax(0, 1fr);
+    grid-template-areas:
+      'header header'
+      'chart core'
+      'chart deeper';
+    padding: 12px 16px;
+  }
+}
+
+/* Three columns: core | chart | Go deeper */
+@media (min-width: 77.5rem) {
+  main {
+    max-width: 1680px;
+    margin: 0 auto;
+    grid-template-columns: 272px minmax(560px, 1fr) 344px;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'header header header'
+      'core chart deeper';
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .core .more-inputs-row button {
+    display: none;
+  }
+
+  .core[data-collapsed='true'] .more-inputs {
+    display: flex;
+  }
+
+  .core .more-inputs-row {
+    display: none;
+  }
+}
+
+/* Fixed-height workspace on desktop-sized viewports */
+@media (min-width: 61rem) and (min-height: 700px) {
+  main {
+    height: 100vh;
+    height: 100dvh;
+    box-sizing: border-box;
+  }
+
+  .chart-panel,
+  .core,
+  .deeper {
+    min-height: 0;
+    overflow: auto;
+  }
+}
