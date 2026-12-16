@@ -111,3 +111,12 @@ test('review I2: unreached targets do not stretch the y-axis; ticks cover deep r
   assert.ok(deep.length <= 10);
   assert.deepEqual(indexTicks(4), [100, 50, 20, 10, 5]);
 });
+
+test('review (release): the calendar y-domain ignores curve and target beyond the 2100 cap', () => {
+  const ms = models({ pv: { scenario: 'custom', cadence: { first: 1, growth: 0 }, lr: 0.5, target: 0.01 } });
+  const [, x1] = xDomain(ms, 'calendar');
+  const [lo] = yDomain(ms, 'calendar', x1);
+  const [base] = yDomain(models(), 'calendar', 2041);
+  assert.ok(lo >= base * 0.999, `${lo} vs ${base}`);
+  assert.ok(yDomain(ms, 'doublings')[0] < 0.1, 'doublings view still shows the full range');
+});

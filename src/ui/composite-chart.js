@@ -65,7 +65,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
   svg.setAttribute('height', height);
 
   const [x0, x1] = xDomain(list, view);
-  const [yLo, yHi] = yDomain(list);
+  const [yLo, yHi] = yDomain(list, view, x1);
   const xs = linearScale([x0, x1], [m.left, width - m.right]);
   const ys = logScale([yLo, yHi], [height - m.bottom, m.top]);
   const plotTop = m.top;

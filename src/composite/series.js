@@ -22,11 +22,13 @@ export function xDomain(models, view) {
 }
 
 // Log index domain: from just below the lowest p5 value up to a little above 100.
-// Only targets that are drawn (crossed inside the displayed range) widen the domain.
-export function yDomain(models) {
+// Only what is drawn widens the domain: curves and bands up to xMax (the calendar cap) and targets
+// crossed inside the displayed range.
+export function yDomain(models, view = 'doublings', xMax = Infinity) {
   const lows = models.map((m) => {
-    const t = targetPoint(m, 'doublings');
-    return Math.min(m.bands().p5.at(-1).index, m.indexAtQ(m.qMax), t && t.inRange ? t.index : Infinity);
+    const s = seriesFor(m, view, xMax);
+    const t = targetPoint(m, view, xMax);
+    return Math.min(s.bands.p5.at(-1).index, s.end.index, t && t.inRange ? t.index : Infinity);
   });
   return [Math.min(...lows) * 0.8, 115];
 }
