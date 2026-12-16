@@ -3,16 +3,22 @@ import { createStore, globalScenario } from './state.js';
 import { renderComposite } from './ui/composite-chart.js';
 import { buildPanels, updatePanels } from './ui/panels.js';
 import { buildDetail, updateDetail } from './ui/detail.js';
+import { attachTooltip } from './ui/tooltip.js';
+import { MODEL_DETAILS_HTML } from './ui/model-details.js';
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
 const svg = $('composite');
 const compactQuery = window.matchMedia('(max-width: 60.99rem)');
 
+let scales = null;
+const tooltip = attachTooltip(svg, $('tooltip'), () => ({ models: store.models(), view: store.get().view, scales }));
+
 function renderChartArea() {
   const state = store.get();
   const models = store.models();
-  renderComposite(svg, { models, view: state.view, focus: state.focus, compact: compactQuery.matches });
+  scales = renderComposite(svg, { models, view: state.view, focus: state.focus, compact: compactQuery.matches });
+  tooltip.hide();
   const notes = [];
   if (state.view === 'doublings') {
     notes.push('Each technology is measured from its own starting experience, so doublings do not map to a shared calendar year.');
@@ -79,6 +85,7 @@ for (const b of document.querySelectorAll('.legend button')) {
   b.addEventListener('click', () => store.set({ focus: store.get().focus === b.dataset.focus ? null : b.dataset.focus }));
 }
 
+$('model-details-body').innerHTML = MODEL_DETAILS_HTML;
 store.subscribe(renderAll);
 let resizeFrame = 0;
 new ResizeObserver(() => {
