@@ -37,7 +37,8 @@ const CHECK = `(() => {
   return problems;
 })()`;
 
-const PINNED = ['$86.62/kg (2034)', 'late 2032', 'mid 2038', 'early 2037', '59%', '68%', '76%'];
+// Near-term defaults (calculated by the adapters; Stretch reproduces the standalone pinned dates).
+const PINNED = ['$86.62/kg (2034)', 'late 2027', 'late 2032', '96%', '95%', '97%', '$250/kg', '$10/W optical'];
 const LINKS = {
   launch: 'https://emhoffert.github.io/launch-learning-curve/',
   pv: 'https://emhoffert.github.io/space-pv-learning-curve/',
@@ -77,7 +78,13 @@ try {
         const shell = await b.evaluate("getComputedStyle(document.querySelector('.inst-header')).display");
         if ((shell !== 'none') !== (theme === 'ssl')) p.push(`SSL shell display ${shell}`);
         const head = await b.evaluate("document.getElementById('th-value').textContent");
-        if (head !== 'mid 2038') p.push(`headline value ${head}`);
+        if (head !== 'late 2032') p.push(`headline value ${head}`);
+        const label = await b.evaluate("document.getElementById('th-label').textContent");
+        if (label !== 'All near-term component targets reached') p.push(`headline label ${label}`);
+        const pressed = await b.evaluate("[...document.querySelectorAll('[aria-pressed=true]')].map((x) => x.textContent.trim()).join('|')");
+        for (const want of ['Calendar', 'Base', 'All', 'Near-term']) if (!pressed.split('|').includes(want)) p.push(`${want} not selected on load (${pressed})`);
+        if (await b.evaluate("document.querySelectorAll('#composite .right-axis').length")) p.push('right axis shown with All');
+        if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers');
         const caps = await b.evaluate("document.querySelectorAll('#composite .end-cap').length");
         if (caps !== 3) p.push(`${caps} endpoint caps`);
         return p;
@@ -90,12 +97,28 @@ try {
         if (!ticks.includes('10')) p.push('doublings ticks missing 10');
         return p;
       });
-      await step('pv-focus', "document.getElementById('view-calendar').click(); document.querySelector('[data-focus=pv]').click()", async () => {
+      await step('stretch', "document.getElementById('view-calendar').click(); document.querySelector('[data-target-set=stretch]').click()", async () => {
+        const p = [];
+        const v = await b.evaluate("document.getElementById('th-value').textContent + '|' + document.getElementById('th-label').textContent");
+        if (v !== 'mid 2038|All stretch component targets reached') p.push(`stretch headline ${v}`);
+        await b.evaluate("document.querySelector('[data-target-set=nearterm]').click()");
+        return p;
+      });
+      await step('pv-focus', "document.querySelector('[data-focus=pv]').click()", async () => {
         const p = [];
         const right = await b.evaluate("document.querySelectorAll('#composite .right-axis').length");
         if ((right === 1) !== (w > 600)) p.push(`right axis count ${right}`);
         const dim = await b.evaluate("[...document.querySelectorAll('#composite .series.dim')].map((g) => g.dataset.tech).sort().join()");
         if (dim !== 'laser,launch') p.push(`dimmed ${dim}`);
+        // Back to All: every curve restored, right axis gone.
+        await b.evaluate("document.querySelector('[data-focus=all]').click()");
+        await sleep(300);
+        if (await b.evaluate("document.querySelectorAll('#composite .series.dim, #composite .right-axis').length")) p.push('All did not restore the full view');
+        // Clicking the selected technology again also returns to All.
+        await b.evaluate("document.querySelector('[data-focus=launch]').click(); document.querySelector('[data-focus=launch]').click()");
+        await sleep(300);
+        if (await b.evaluate("document.querySelector('[data-focus=all]').getAttribute('aria-pressed')") !== 'true') p.push('re-clicking a technology did not return to All');
+        await b.evaluate("document.querySelector('[data-focus=pv]').click()");
         return p;
       });
       await step('laser-expanded', "document.querySelector('[data-focus=pv]').click(); document.querySelector('[data-tech=laser] .expand-btn').click()", async () => {
@@ -107,15 +130,18 @@ try {
         if (open !== 1) p.push(`${open} expanded details`);
         // Target value and production scenario are editable in the expanded controls and drive the composite.
         const before = await b.evaluate("document.querySelector('[data-tech=laser] .stats').innerText");
-        await b.evaluate("(() => { const t = document.getElementById('d-target'); t.value = '10'; t.dispatchEvent(new Event('change')); })()");
+        await b.evaluate("(() => { const t = document.getElementById('d-target'); t.value = '7'; t.dispatchEvent(new Event('change')); })()");
         await sleep(300);
         await b.evaluate("(() => { const s = document.getElementById('d-scenario'); s.value = 'aggressive'; s.dispatchEvent(new Event('change')); })()");
         await sleep(400);
         const after = await b.evaluate("document.querySelector('[data-tech=laser] .stats').innerText");
-        if (!after.includes('$10/W optical') || after === before) p.push('detail target edit did not reach the panel');
+        if (!after.includes('$7/W optical') || after === before) p.push('detail target edit did not reach the panel');
         if (await b.evaluate("document.getElementById('scenario-mixed').hidden")) p.push('detail scenario edit did not make the global scenario Mixed');
+        if (await b.evaluate("document.querySelector('[data-target-set=custom]').getAttribute('aria-pressed')") !== 'true') p.push('target edit did not switch to Custom');
+        const lab = await b.evaluate("document.getElementById('th-label').textContent + '|' + document.getElementById('th-eyebrow').textContent");
+        if (!/^(All custom component targets reached|Not all selected component targets are reached within the modeled range\.)\|Custom component milestone$/.test(lab)) p.push(`custom headline ${lab}`);
         const flag = await b.evaluate("[...document.querySelectorAll('#composite .flag-label')].map((t) => t.textContent).join('|')");
-        if (w > 600 && !flag.includes('Laser $10/W optical')) p.push(`composite flag not updated: ${flag}`);
+        if (w > 600 && !flag.includes('Laser · $7/W optical')) p.push(`composite flag not updated: ${flag}`);
         if (w < 600) {
           const order = await b.evaluate("(() => { const a = document.querySelector('#detail #d-lr').getBoundingClientRect().top; const c = document.querySelector('#detail #chart').getBoundingClientRect().top; return a < c; })()");
           if (!order) p.push('mobile: learning-rate control is below the detail chart');

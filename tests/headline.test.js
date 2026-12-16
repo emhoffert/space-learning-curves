@@ -1,24 +1,52 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createModel, defaultState, TECH_IDS } from '../src/adapters/index.js';
+import { createStore } from '../src/state.js';
+import { detailEdit } from '../src/ui/detail-model.js';
 import { headlineText } from '../src/ui/headline.js';
 
-const models = (patches = {}) => Object.fromEntries(TECH_IDS.map((id) => [id, createModel(id, { ...defaultState(id), ...(patches[id] ?? {}) })]));
+const head = (store) => headlineText(store.models(), store.get().targetSet);
 
-test('headline shows the latest component target year at defaults', () => {
-  assert.deepEqual(headlineText(models()), {
-    label: 'All component targets reached',
-    value: 'mid 2038',
-    sub: 'Latest of Launch late 2032 · Space PV mid 2038 · Laser early 2037',
+test('near-term headline is the latest near-term target year', () => {
+  assert.deepEqual(head(createStore()), {
+    eyebrow: 'Near-term component milestone',
+    label: 'All near-term component targets reached',
+    value: 'late 2032',
+    sub: 'Latest of the Launch, Space PV and Laser near-term target dates (Launch late 2027 · Space PV late 2032 · Laser late 2032). Component milestone, not a system-cost result.',
   });
 });
 
-test('headline says plainly when a component target is not reached', () => {
-  const h = headlineText(models({ laser: { lr: 0 } }));
-  assert.equal(h.value, 'Not reached');
-  assert.equal(h.sub, 'Laser target not reached · Launch late 2032 · Space PV mid 2038');
+test('stretch headline reproduces the mid 2038 milestone', () => {
+  const store = createStore();
+  store.set({ targetSet: 'stretch' });
+  const h = head(store);
+  assert.equal(h.eyebrow, 'Stretch component milestone');
+  assert.equal(h.label, 'All stretch component targets reached');
+  assert.equal(h.value, 'mid 2038');
 });
 
-test('headline follows scenario changes', () => {
-  assert.equal(headlineText(models({ launch: { scenario: 'aggressive' }, pv: { scenario: 'aggressive' }, laser: { scenario: 'aggressive' } })).value, 'late 2035');
+test('custom headline names the latest of the three custom dates', () => {
+  const store = createStore();
+  store.set({ techs: { pv: detailEdit('pv', store.get().techs.pv, 'target', 1) } });
+  const h = head(store);
+  assert.equal(h.eyebrow, 'Custom component milestone');
+  assert.equal(h.label, 'All custom component targets reached');
+  assert.equal(h.value, 'mid 2038');
+  assert.match(h.sub, /^Latest of the three custom target dates \(Launch late 2027 · Space PV mid 2038 · Laser late 2032\)/);
+});
+
+test('headline updates with learning rates and scenarios', () => {
+  const store = createStore();
+  store.set({ scenario: 'conservative' });
+  assert.equal(head(store).value, 'mid 2042');
+  store.set({ techs: { laser: { lr: 0.3 } } });
+  assert.notEqual(head(store).value, 'mid 2042');
+});
+
+test('targets outside the modeled range give no combined date', () => {
+  const store = createStore();
+  store.set({ techs: { laser: { lr: 0 }, pv: detailEdit('pv', store.get().techs.pv, 'target', 0.5) } });
+  const h = head(store);
+  assert.equal(h.label, 'Not all selected component targets are reached within the modeled range.');
+  assert.equal(h.value, '');
+  assert.equal(h.sub, 'Outside the modeled range: Space PV, Laser. Launch late 2027. Component milestone, not a system-cost result.');
 });

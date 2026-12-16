@@ -30,7 +30,7 @@ export function yDomain(models, view = 'doublings', xMax = Infinity) {
     const t = targetPoint(m, view, xMax);
     return Math.min(s.bands.p5.at(-1).index, s.end.index, t && t.inRange ? t.index : Infinity);
   });
-  return [Math.min(...lows) * 0.8, 115];
+  return [Math.min(...lows) * 0.9, 112];
 }
 
 // Index ticks from 100 down to `min`: 1-2-5 per decade, or one per decade when that is too many.
@@ -94,10 +94,11 @@ export function groupTargets(points, xToPx, minGapPx, { byYear = true } = {}) {
   });
 }
 
-// The latest of the three target-crossing dates, or null unless every target is crossed.
+// The latest of the three target-crossing dates, or null unless every target is crossed inside
+// its technology's modeled range.
 // This is a component milestone, not a system-cost result.
 export function allTargetsReached(models) {
-  if (models.some((m) => m.target.year === null)) return null;
+  if (models.some((m) => m.target.year === null || m.target.beyondRange)) return null;
   const year = Math.max(...models.map((m) => m.target.year));
   return { year, label: modeledDateLabel(year) };
 }

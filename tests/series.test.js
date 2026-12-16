@@ -120,3 +120,7 @@ test('review (release): the calendar y-domain ignores curve and target beyond th
   assert.ok(lo >= base * 0.999, `${lo} vs ${base}`);
   assert.ok(yDomain(ms, 'doublings')[0] < 0.1, 'doublings view still shows the full range');
 });
+
+test('refinement: the combined milestone needs every target crossed inside its modeled range', () => {
+  assert.equal(allTargetsReached(models({ pv: { target: 0.5 } })), null);
+});

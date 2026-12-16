@@ -2,10 +2,13 @@
 // recomputed only for the technologies whose inputs changed (Monte Carlo is 10,000 draws each).
 
 import { TECH_IDS, createModel, defaultState } from './adapters/index.js';
+import { TARGET_KEY, TARGET_SETS } from './targets.js';
 
+// Loads with All technologies, Near-term targets, Calendar view and Base scenarios.
 export function defaultAppState() {
   return {
-    techs: Object.fromEntries(TECH_IDS.map((id) => [id, defaultState(id)])),
+    techs: Object.fromEntries(TECH_IDS.map((id) => [id, { ...defaultState(id), [TARGET_KEY[id]]: TARGET_SETS.nearterm[id] }])),
+    targetSet: 'nearterm',
     view: 'calendar',
     focus: null,
     expanded: null,
@@ -31,11 +34,23 @@ export function createStore(initial = defaultAppState()) {
         if (techs[id].scenario !== patch.scenario) { techs[id] = { ...techs[id], scenario: patch.scenario }; changed.add(id); }
       }
     }
+    // Near-term or Stretch writes all three preset targets; Custom keeps the current values.
+    if (patch.targetSet && TARGET_SETS[patch.targetSet]) {
+      for (const id of TECH_IDS) {
+        const key = TARGET_KEY[id];
+        const value = TARGET_SETS[patch.targetSet][id];
+        if (techs[id][key] !== value) { techs[id] = { ...techs[id], [key]: value }; changed.add(id); }
+      }
+    }
+    let editedTarget = false;
     for (const [id, p] of Object.entries(patch.techs ?? {})) {
+      if (TARGET_KEY[id] in p) editedTarget = true;
       techs[id] = { ...techs[id], ...p };
       changed.add(id);
     }
     const { techs: _t, scenario: _s, ...rest } = patch;
+    // Editing any individual target switches the configuration to Custom; other targets are kept.
+    if (editedTarget && !patch.targetSet) rest.targetSet = 'custom';
     state = { ...state, ...rest, techs };
     if (changed.size) {
       models = { ...models };

@@ -49,14 +49,24 @@
             <button type="button" data-scenario="aggressive" aria-pressed="false"><span class="title-long">Aggressive</span><span class="title-short">Aggr.</span></button>
           </div>
           <span class="muted small" id="scenario-mixed" hidden>Mixed scenarios</span>
-          <div class="legend" role="group" aria-label="Focus one technology">
-            <button type="button" class="chip s-launch" data-focus="launch" aria-pressed="false"><span class="shape circle" aria-hidden="true"></span>Launch</button>
-            <button type="button" class="chip s-pv" data-focus="pv" aria-pressed="false"><span class="shape square" aria-hidden="true"></span>Space PV</button>
-            <button type="button" class="chip s-laser" data-focus="laser" aria-pressed="false"><span class="shape diamond" aria-hidden="true"></span>Laser</button>
+          <div class="seg tech-seg" role="group" aria-label="Technology shown">
+            <button type="button" data-focus="all" aria-pressed="true">All</button>
+            <button type="button" class="s-launch" data-focus="launch" aria-pressed="false"><span class="shape circle" aria-hidden="true"></span>Launch</button>
+            <button type="button" class="s-pv" data-focus="pv" aria-pressed="false"><span class="shape square" aria-hidden="true"></span>Space PV</button>
+            <button type="button" class="s-laser" data-focus="laser" aria-pressed="false"><span class="shape diamond" aria-hidden="true"></span>Laser</button>
+          </div>
+          <div class="target-set">
+            <div class="seg" role="group" aria-label="Component targets" id="target-seg">
+              <button type="button" data-target-set="nearterm" aria-pressed="true">Near-term</button>
+              <button type="button" data-target-set="stretch" aria-pressed="false">Stretch</button>
+              <button type="button" data-target-set="custom" aria-pressed="false">Custom</button>
+            </div>
+            <span class="muted small" id="target-hint">Edit any target in a technology's expanded controls.</span>
           </div>
         </div>
-        <div class="targets-headline" id="targets-headline" role="status" aria-live="polite">
-          <span class="th-label" id="th-label">All component targets reached</span>
+        <div class="targets-headline" id="targets-headline">
+          <span class="th-eyebrow" id="th-eyebrow"></span>
+          <span class="th-label" id="th-label"></span>
           <span class="th-value" id="th-value"></span>
           <span class="th-sub" id="th-sub"></span>
         </div>

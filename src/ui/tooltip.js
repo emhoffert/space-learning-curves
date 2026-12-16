@@ -8,6 +8,12 @@ const fmtIndex = (v) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
 export function tooltipRows(models, view, x) {
   const rows = Object.values(models).map((m) => {
     const f = TECH_FMT[m.id];
+    const target = `Target ${f.cost(m.target.displayValue)} · ${m.target.status === 'start' ? 'met at start' : m.target.label}`;
+    return { ...row(m, f), target };
+  });
+  return { head: view === 'calendar' ? modeledDateLabel(x) : `${x.toFixed(1)} doublings`, rows };
+
+  function row(m, f) {
     let q;
     if (view === 'calendar') {
       if (x < m.startYear) return { id: m.id, label: m.label, text: `starts ${m.startYear}` };
@@ -18,8 +24,7 @@ export function tooltipRows(models, view, x) {
       q = m.q0 * 2 ** x;
     }
     return { id: m.id, label: m.label, text: `${fmtIndex(m.indexAtQ(q))} · ${f.cost(m.displayCostAtQ(q))}` };
-  });
-  return { head: view === 'calendar' ? modeledDateLabel(x) : `${x.toFixed(1)} doublings`, rows };
+  }
 }
 
 // Wires pointer events on the chart. getContext() returns { models, view, scales } for the latest render.
@@ -50,7 +55,10 @@ export function attachTooltip(svg, box, getContext) {
       const b = document.createElement('span');
       b.textContent = r.text;
       row.append(a, b);
-      box.append(row);
+      const sub = document.createElement('div');
+      sub.className = `tt-target s-${r.id}`;
+      sub.textContent = r.target;
+      box.append(row, sub);
     }
     box.hidden = false;
     const scale = rect.width / scales.width;

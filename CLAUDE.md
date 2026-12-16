@@ -13,6 +13,7 @@ Browser-only dashboard that overlays the Launch, Space PV and Laser Wright's-law
 - **Parity first.** `tests/regression.test.js` pins each technology's standalone default results through the adapters. A mismatch is a bug here, never a reason to change a sibling.
 - **Byte-identical copies.** `styles.css` = Launch's, `theme-ssl.css` = Space PV's, and everything in `src/vendor/` = its source. `tests/vendor.test.js` checks them. App styling goes in `app.css`; SSL-only rules there are scoped to `:root[data-theme='ssl']`.
 - **Curves end at each technology's configured experience range** (10 doublings). No extrapolation.
+- **Targets:** Near-term ($250/kg, $2/W, $10/W optical) is the app default; Stretch ($100/kg, $1/W, $5/W optical) equals the standalone defaults, which the regression tests pin; editing any target switches to Custom (`src/targets.js`, `src/state.js`).
 - **Probabilities keep standalone semantics**: reached by the end of the range. No combined or system probability.
 - **Phase 1 shows no system economics**: no LCOE, ¢/kWh, $/kW delivered or Cost Advantage Year.
 - **Launch payload** is `payloadTonnes` (default 100) in the adapter. There is no UI control until the standalone Launch update is re-vendored, because the vendored Launch chart and cards hard-code 100 t.

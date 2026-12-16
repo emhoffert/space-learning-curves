@@ -23,3 +23,9 @@ test('doublings tooltip uses each technology from its own starting point', () =>
   assert.equal(t.rows[1].text, '80 · $5.6/W');
   assert.equal(t.rows[2].text, '80 · $24/W optical');
 });
+
+test('refinement: tooltip rows carry each technology target and year for tap access', () => {
+  const t = tooltipRows(models(), 'calendar', 2030);
+  assert.equal(t.rows[1].target, 'Target $1/W · mid 2038');
+  assert.equal(t.rows[0].target, 'Target $100/kg · late 2032');
+});
