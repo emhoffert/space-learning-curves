@@ -167,3 +167,4 @@ main.integrated {
 .economics p { margin: 4px 0 0; }
 .model-details { padding: 0 4px; }
 .model-details .note { max-width: 70em; }
+.tech-panel input[type='range'] { accent-color: var(--series); }

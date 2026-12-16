@@ -1,6 +1,7 @@
 // Wiring only: state -> composite chart, panels and detail. All numbers come from the adapters.
 import { createStore, globalScenario } from './state.js';
 import { renderComposite } from './ui/composite-chart.js';
+import { buildPanels, updatePanels } from './ui/panels.js';
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
@@ -32,9 +33,16 @@ function renderControls() {
   for (const b of legend.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.focus === state.focus));
 }
 
+const panelRefs = buildPanels($('panels'), {
+  onLr: (id, lr) => store.set({ techs: { [id]: { lr } } }),
+  onSelect: (id) => store.set({ focus: store.get().focus === id ? null : id }),
+  onExpand: (id) => store.set({ expanded: store.get().expanded === id ? null : id }),
+});
+
 export function renderAll() {
   renderControls();
   renderChartArea();
+  updatePanels(panelRefs, store.models(), store.get());
 }
 
 $('view-calendar').addEventListener('click', () => store.set({ view: 'calendar' }));
