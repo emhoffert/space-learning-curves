@@ -56,7 +56,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
   const rightAxis = focused && !compact;
   const m = {
     top: calendar ? 30 : 14,
-    right: rightAxis ? 64 : 16,
+    right: rightAxis ? 74 : 16,
     bottom: calendar ? 14 : 46,
     left: compact ? 44 : 58,
   };
@@ -112,7 +112,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
     const g = el('g', { class: `right-axis s-${focused.id}` });
     g.append(el('line', { class: 'axis-line', x1: width - m.right, x2: width - m.right, y1: plotTop, y2: plotBottom }));
     for (const t of fa.ticks) g.append(el('text', { class: 'tick-label series-ink', x: width - m.right + 6, y: ys(t.index) + 4 }, f.axis(t.value)));
-    g.append(el('text', { class: 'axis-title series-ink', transform: `translate(${width - 8},${(plotTop + plotBottom) / 2}) rotate(90)`, 'text-anchor': 'middle' }, `${focused.label} (${f.axisUnit})`));
+    g.append(el('text', { class: 'axis-title series-ink', transform: `translate(${width - 16},${(plotTop + plotBottom) / 2}) rotate(90)`, 'text-anchor': 'middle' }, `${focused.label} (${f.axisUnit})`));
     axes.append(g);
   }
 

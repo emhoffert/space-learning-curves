@@ -1,0 +1,144 @@
+// Focused acceptance checks in headless Chrome: Standalone and SSL at 1728x1000 and 390x844, in the
+// default, Doublings, Space PV focused and Laser expanded states (plus a tap tooltip on mobile).
+// Usage: node tools/browser-check.mjs http://127.0.0.1:8775/   (Node 24+, Google Chrome)
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { open, sleep } from './cdp.mjs';
+
+const base = process.argv[2] ?? 'http://127.0.0.1:8775/';
+const out = join(dirname(fileURLToPath(import.meta.url)), 'out');
+mkdirSync(out, { recursive: true });
+
+// Runs in the page: collects problems for the current state.
+const CHECK = `(() => {
+  const problems = [];
+  const overflow = document.documentElement.scrollWidth - innerWidth;
+  if (overflow > 0) problems.push('horizontal overflow ' + overflow + 'px');
+  for (const sel of ['#composite', '#chart']) {
+    const svg = document.querySelector(sel);
+    if (!svg || svg.closest('[hidden]')) continue;
+    const sb = svg.getBoundingClientRect();
+    const texts = [...svg.querySelectorAll('text')].filter((t) => t.textContent.trim() && getComputedStyle(t).display !== 'none');
+    const boxes = texts.map((t) => ({ t: t.textContent, r: t.getBoundingClientRect() }));
+    for (const b of boxes) {
+      if (b.r.left < sb.left - 1 || b.r.right > sb.right + 1 || b.r.top < sb.top - 1 || b.r.bottom > sb.bottom + 1) problems.push(sel + ' clipped label: ' + b.t);
+    }
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i].r, c = boxes[j].r;
+      const ox = Math.min(a.right, c.right) - Math.max(a.left, c.left);
+      const oy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top);
+      if (ox > 1 && oy > 1) problems.push(sel + ' overlap: "' + boxes[i].t + '" / "' + boxes[j].t + '"');
+    }
+  }
+  const text = document.body.innerText;
+  for (const bad of ['NaN', 'Infinity', 'undefined']) if (text.includes(bad)) problems.push('page shows ' + bad);
+  if (/LCOE|¢\\/kWh|Cost Advantage Year|kW delivered/i.test(text)) problems.push('forbidden economics term shown');
+  return problems;
+})()`;
+
+const PINNED = ['$86.62/kg (2034)', 'late 2032', 'mid 2038', 'early 2037', '59%', '68%', '76%'];
+const LINKS = {
+  launch: 'https://emhoffert.github.io/launch-learning-curve/',
+  pv: 'https://emhoffert.github.io/space-pv-learning-curve/',
+  laser: 'https://emhoffert.github.io/laser-learning-curve/',
+};
+
+const b = await open(9381, out);
+let failures = 0;
+const report = (name, problems) => {
+  failures += problems.length;
+  console.log(`${problems.length ? 'FAIL' : 'ok  '} ${name}${problems.length ? '\n     - ' + problems.join('\n     - ') : ''}`);
+};
+try {
+  await b.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__errs=[];const e=console.error;console.error=(...a)=>{window.__errs.push(a.join(" "));e(...a)}' });
+  for (const theme of ['standalone', 'ssl']) {
+    for (const [w, h] of [[1728, 1000], [390, 844]]) {
+      const tag = `${theme}-${w < 600 ? 'mobile' : 'desktop'}`;
+      const url = `${base}?theme=${theme}&dev=0`;
+      await b.load(url, w, h);
+      b.errors.length = 0;
+      const step = async (state, action, extra = async () => []) => {
+        if (action) { await b.evaluate(action); await sleep(500); }
+        const problems = [...await b.evaluate(CHECK), ...await extra()];
+        const errs = [...b.errors, ...await b.evaluate('window.__errs')];
+        if (errs.length) problems.push('console/exception: ' + errs.join(' | '));
+        b.errors.length = 0;
+        await b.evaluate('window.__errs.length = 0');
+        await b.shot(`${tag}-${state}`, w < 600);
+        report(`${tag} ${state}`, problems);
+      };
+      await step('default', null, async () => {
+        const p = [];
+        const years = await b.evaluate("[...document.querySelectorAll('#composite .year-label')].map((t) => t.textContent)");
+        if (years[0] !== '2027' || years.at(-1) !== '2041') p.push(`calendar endpoints ${years[0]}–${years.at(-1)}`);
+        const text = await b.evaluate('document.body.innerText');
+        if (w > 600) for (const s of PINNED) if (!text.includes(s)) p.push(`missing pinned text ${s}`);
+        const shell = await b.evaluate("getComputedStyle(document.querySelector('.inst-header')).display");
+        if ((shell !== 'none') !== (theme === 'ssl')) p.push(`SSL shell display ${shell}`);
+        const caps = await b.evaluate("document.querySelectorAll('#composite .end-cap').length");
+        if (caps !== 3) p.push(`${caps} endpoint caps`);
+        return p;
+      });
+      await step('doublings', "document.getElementById('view-doublings').click()", async () => {
+        const top = await b.evaluate("document.querySelectorAll('#composite .year-label').length");
+        const ticks = await b.evaluate("[...document.querySelectorAll('#composite .tick-label')].map(t=>t.textContent).filter(t=>/^[0-9]+$/.test(t))");
+        const p = [];
+        if (top) p.push('calendar labels shown in doublings view');
+        if (!ticks.includes('10')) p.push('doublings ticks missing 10');
+        return p;
+      });
+      await step('pv-focus', "document.getElementById('view-calendar').click(); document.querySelector('[data-focus=pv]').click()", async () => {
+        const p = [];
+        const right = await b.evaluate("document.querySelectorAll('#composite .right-axis').length");
+        if ((right === 1) !== (w > 600)) p.push(`right axis count ${right}`);
+        const dim = await b.evaluate("[...document.querySelectorAll('#composite .series.dim')].map((g) => g.dataset.tech).sort().join()");
+        if (dim !== 'laser,launch') p.push(`dimmed ${dim}`);
+        return p;
+      });
+      await step('laser-expanded', "document.querySelector('[data-focus=pv]').click(); document.querySelector('[data-tech=laser] .expand-btn').click()", async () => {
+        const p = [];
+        const href = await b.evaluate("document.querySelector('#detail .detail-head a').href");
+        const want = LINKS.laser + (theme === 'ssl' ? '?theme=ssl' : '');
+        if (href !== want) p.push(`simulator link ${href}`);
+        const open = await b.evaluate("document.querySelectorAll('#detail .detail-grid').length");
+        if (open !== 1) p.push(`${open} expanded details`);
+        if (w < 600) {
+          const order = await b.evaluate("(() => { const a = document.querySelector('#detail #d-lr').getBoundingClientRect().top; const c = document.querySelector('#detail #chart').getBoundingClientRect().top; return a < c; })()");
+          if (!order) p.push('mobile: learning-rate control is below the detail chart');
+        }
+        return p;
+      });
+      if (theme === 'standalone' && w > 600) {
+        await step('links', null, async () => {
+          const p = [];
+          for (const id of ['launch', 'pv']) {
+            await b.evaluate(`document.querySelector('[data-tech=${id}] .expand-btn').click()`);
+            await sleep(400);
+            const href = await b.evaluate("document.querySelector('#detail .detail-head a').href");
+            if (href !== LINKS[id]) p.push(`${id} link ${href}`);
+          }
+          return p;
+        });
+      }
+      if (w < 600) {
+        await step('tooltip', "document.querySelector('[data-tech=laser] .expand-btn').click(); window.scrollTo(0,0)", async () => {
+          const r = await b.evaluate("(() => { const s = document.getElementById('composite').getBoundingClientRect(); return { x: s.left + s.width * 0.5, y: s.top + s.height * 0.5 }; })()");
+          await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] });
+          await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await sleep(300);
+          const t = await b.evaluate("document.getElementById('tooltip').hidden ? '' : document.getElementById('tooltip').innerText");
+          const p = [];
+          if (!t.includes('Launch') || !t.includes('$')) p.push(`tooltip text "${t}"`);
+          const tb = await b.evaluate("(() => { const a = document.getElementById('tooltip').getBoundingClientRect(); return a.left >= 0 && a.right <= innerWidth; })()");
+          if (!tb) p.push('tooltip outside the viewport');
+          return p;
+        });
+      }
+    }
+  }
+} finally {
+  b.close();
+}
+console.log(failures ? `\n${failures} problem(s)` : '\nAll browser checks passed');
+process.exit(failures ? 1 : 0);
