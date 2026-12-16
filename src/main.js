@@ -2,6 +2,7 @@
 import { createStore, globalScenario } from './state.js';
 import { renderComposite } from './ui/composite-chart.js';
 import { buildPanels, updatePanels } from './ui/panels.js';
+import { buildDetail, updateDetail } from './ui/detail.js';
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
@@ -36,13 +37,39 @@ function renderControls() {
 const panelRefs = buildPanels($('panels'), {
   onLr: (id, lr) => store.set({ techs: { [id]: { lr } } }),
   onSelect: (id) => store.set({ focus: store.get().focus === id ? null : id }),
-  onExpand: (id) => store.set({ expanded: store.get().expanded === id ? null : id }),
+  onExpand: (id) => {
+    const open = store.get().expanded === id ? null : id;
+    store.set({ expanded: open });
+    if (open) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
 });
+
+const theme = document.documentElement.dataset.theme;
+let detailRefs = null;
+function renderDetail() {
+  const { expanded, techs } = store.get();
+  const container = $('detail');
+  if (!expanded) {
+    container.hidden = true;
+    detailRefs = null;
+    return;
+  }
+  if (detailRefs?.id !== expanded) {
+    detailRefs = buildDetail(container, expanded, {
+      theme,
+      onEdit: (patch) => store.set({ techs: { [expanded]: patch } }),
+      getState: () => store.get().techs[expanded],
+    });
+    container.hidden = false;
+  }
+  updateDetail(detailRefs, store.models()[expanded], techs[expanded]);
+}
 
 export function renderAll() {
   renderControls();
   renderChartArea();
   updatePanels(panelRefs, store.models(), store.get());
+  renderDetail();
 }
 
 $('view-calendar').addEventListener('click', () => store.set({ view: 'calendar' }));
@@ -56,7 +83,7 @@ store.subscribe(renderAll);
 let resizeFrame = 0;
 new ResizeObserver(() => {
   cancelAnimationFrame(resizeFrame);
-  resizeFrame = requestAnimationFrame(renderChartArea);
+  resizeFrame = requestAnimationFrame(() => { renderChartArea(); detailRefs?.redraw?.(); });
 }).observe(svg.parentNode);
 compactQuery.addEventListener('change', renderAll);
 renderAll();
