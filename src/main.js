@@ -5,6 +5,7 @@ import { buildPanels, updatePanels } from './ui/panels.js';
 import { buildDetail, updateDetail } from './ui/detail.js';
 import { attachTooltip } from './ui/tooltip.js';
 import { MODEL_DETAILS_HTML } from './ui/model-details.js';
+import { headlineText } from './ui/headline.js';
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
@@ -25,6 +26,10 @@ function renderChartArea() {
     if (Math.abs(models.pv.lr - models.laser.lr) < 0.0005) notes.push('Space PV and Laser have the same learning rate, so their curves coincide here; only their targets differ.');
   }
   $('composite-note').textContent = notes.join(' ');
+  const head = headlineText(models);
+  $('th-label').textContent = head.label;
+  $('th-value').textContent = head.value;
+  $('th-sub').textContent = `${head.sub}. Component milestone, not a system-cost result.`;
   svg.setAttribute('aria-label', `Normalized cost index (100 = starting cost) for launch, Space PV and laser versus ${state.view === 'calendar' ? 'calendar year' : 'doublings of cumulative experience'}. Targets: ${Object.values(models).map((m) => `${m.label} ${m.target.label}`).join('; ')}.`);
 }
 

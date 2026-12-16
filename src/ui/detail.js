@@ -141,6 +141,8 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   const scenario = h('select', { id: 'd-scenario' }, ...SCENARIOS.map((s) => h('option', { value: s, text: LAUNCH_SCENARIOS[s] })));
   scenario.addEventListener('change', () => onEdit(detailEdit(id, getState(), 'scenario', scenario.value)));
   refs.scenario = scenario;
+  const whenFields = FIELDS[id].when.map((f) => numberField(f, 'd'));
+  core.append(h('h3', { class: 'section-title', text: 'Target and scenario' }), ...whenFields);
   core.append(h('div', { class: 'field' }, h('label', { for: scenario.id, text: id === 'launch' ? 'Launch cadence scenario' : 'Production scenario' }), scenario));
   for (const f of FIELDS[id].cadence) core.append(numberField(f, 'd'));
   core.append(sd, message);
@@ -164,11 +166,9 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   const dd = () => h('dd');
   refs.targetQ = dd(); refs.targetDate = dd(); refs.prob = dd(); refs.progress = dd(); refs.exp = dd(); refs.extra = dd();
   refs.rows = h('tbody');
-  const whenFields = FIELDS[id].when.map((f) => numberField(f, 'd'));
   const costHead = { launch: '$/kg', pv: '$/W', laser: '$/W opt.' }[id];
   const when = h('section', { class: 'editor when', 'aria-labelledby': 'd-when-h' },
     h('div', { class: 'editor-head' }, h('h2', { id: 'd-when-h', text: 'When could we reach a cost?' })),
-    ...whenFields,
     h('dl', { class: 'readouts when-result' },
       h('div', {}, h('dt', { text: 'Target first achieved' }), refs.targetQ),
       h('div', {}, h('dt', { text: 'Modeled date' }), refs.targetDate)),

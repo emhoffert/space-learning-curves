@@ -134,12 +134,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
   const all = calendar ? allTargetsReached(list) : null;
   if (all && all.year <= x1) {
     guides.append(el('line', { class: 'all-targets', x1: xs(all.year), x2: xs(all.year), y1: plotTop, y2: plotBottom }));
-    if (!compact) {
-      const label = `All component targets reached · ${all.label}`;
-      const w = measure(svg, label, 'all-targets-label');
-      const right = xs(all.year) + 6 + w <= width - m.right;
-      guides.append(el('text', { class: 'all-targets-label', x: right ? xs(all.year) + 6 : xs(all.year) - 6, y: plotBottom - 8, 'text-anchor': right ? 'start' : 'end' }, label));
-    }
+    guides.lastChild.append(el('title', {}, `All component targets reached · ${all.label}`));
   }
   svg.append(guides);
 
@@ -164,7 +159,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
     }
     const t = targetPoint(mod, view, x1);
     if (t && t.inRange) {
-      const mk = marker(SHAPES[mod.id], xs(t.x), ys(t.index), compact ? 5 : 5.5);
+      const mk = marker(SHAPES[mod.id], xs(t.x), ys(t.index), compact ? 6 : 6.5);
       mk.setAttribute('class', 'target-marker');
       mk.append(el('title', {}, `${mod.label} target ${f.cost(mod.target.displayValue)}: ${mod.target.status === 'start' ? 'met at start' : mod.target.label}`));
       g.append(mk);
@@ -175,7 +170,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
   // Target flags (desktop): one per group, hanging from the top of the plot.
   if (!compact) {
     const flags = el('g', { class: 'flags' });
-    const lineH = 15;
+    const lineH = 17;
     const specs = groups.map((g) => {
       const lines = g.members.map((t) => {
         const mod = models[t.id];
@@ -189,6 +184,8 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
     specs.forEach((s, i) => {
       const p = placed[i];
       const tx = p.anchor === 'start' ? p.left : p.left + s.width;
+      const top = plotTop + 14 + p.row * rowH;
+      flags.append(el('rect', { class: 'flag-bg', x: p.left - 3, y: top - 13, width: s.width + 6, height: s.height + 2, rx: 2 }));
       s.lines.forEach((l, k) => {
         flags.append(el('text', {
           class: `flag-label s-${l.id}${focus && focus !== l.id ? ' dim' : ''}`,

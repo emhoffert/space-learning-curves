@@ -76,6 +76,8 @@ try {
         if (w > 600) for (const s of PINNED) if (!text.includes(s)) p.push(`missing pinned text ${s}`);
         const shell = await b.evaluate("getComputedStyle(document.querySelector('.inst-header')).display");
         if ((shell !== 'none') !== (theme === 'ssl')) p.push(`SSL shell display ${shell}`);
+        const head = await b.evaluate("document.getElementById('th-value').textContent");
+        if (head !== 'mid 2038') p.push(`headline value ${head}`);
         const caps = await b.evaluate("document.querySelectorAll('#composite .end-cap').length");
         if (caps !== 3) p.push(`${caps} endpoint caps`);
         return p;
@@ -103,6 +105,17 @@ try {
         if (href !== want) p.push(`simulator link ${href}`);
         const open = await b.evaluate("document.querySelectorAll('#detail .detail-grid').length");
         if (open !== 1) p.push(`${open} expanded details`);
+        // Target value and production scenario are editable in the expanded controls and drive the composite.
+        const before = await b.evaluate("document.querySelector('[data-tech=laser] .stats').innerText");
+        await b.evaluate("(() => { const t = document.getElementById('d-target'); t.value = '10'; t.dispatchEvent(new Event('change')); })()");
+        await sleep(300);
+        await b.evaluate("(() => { const s = document.getElementById('d-scenario'); s.value = 'aggressive'; s.dispatchEvent(new Event('change')); })()");
+        await sleep(400);
+        const after = await b.evaluate("document.querySelector('[data-tech=laser] .stats').innerText");
+        if (!after.includes('$10/W optical') || after === before) p.push('detail target edit did not reach the panel');
+        if (await b.evaluate("document.getElementById('scenario-mixed').hidden")) p.push('detail scenario edit did not make the global scenario Mixed');
+        const flag = await b.evaluate("[...document.querySelectorAll('#composite .flag-label')].map((t) => t.textContent).join('|')");
+        if (w > 600 && !flag.includes('Laser $10/W optical')) p.push(`composite flag not updated: ${flag}`);
         if (w < 600) {
           const order = await b.evaluate("(() => { const a = document.querySelector('#detail #d-lr').getBoundingClientRect().top; const c = document.querySelector('#detail #chart').getBoundingClientRect().top; return a < c; })()");
           if (!order) p.push('mobile: learning-rate control is below the detail chart');

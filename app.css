@@ -81,17 +81,17 @@ main.integrated {
 #composite .series.focus .band-inner { fill-opacity: 0.24; }
 #composite .series.dim { opacity: 0.35; }
 #composite .end-cap { stroke: var(--series); stroke-width: 2; }
-#composite .target-marker { fill: var(--surface); stroke: var(--series); stroke-width: 2.25; }
-#composite .target-guide { stroke: var(--series); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.75; }
+#composite .target-marker { fill: var(--surface); stroke: var(--series); stroke-width: 2.75; }
+#composite .target-guide { stroke: var(--series); stroke-width: 1.4; stroke-dasharray: 4 3; opacity: 0.9; }
 #composite .target-guide.dim, #composite .flag-label.dim { opacity: 0.3; }
 #composite .milestone-band { fill: var(--text); fill-opacity: 0.045; }
 #composite .all-targets { stroke: var(--text); stroke-width: 1.25; stroke-dasharray: 6 4; opacity: 0.7; }
 :root[data-theme='ssl'] #composite .all-targets { stroke: var(--cardinal); }
-#composite .all-targets-label { fill: var(--text); font-size: 12px; font-weight: 600; stroke: var(--surface); stroke-width: 3; paint-order: stroke; }
 #composite .flag-label {
-  fill: var(--series); font-size: 12px; font-weight: 600;
+  fill: var(--series); font-size: 13.5px; font-weight: 700;
   stroke: var(--surface); stroke-width: 3; stroke-linejoin: round; paint-order: stroke;
 }
+#composite .flag-bg { fill: var(--surface); fill-opacity: 0.88; }
 #composite .hover-line { stroke: var(--muted); stroke-width: 1; }
 .composite-note { margin: 0; }
 .composite-note:empty { display: none; }
@@ -168,3 +168,17 @@ main.integrated {
 .model-details { padding: 0 4px; }
 .model-details .note { max-width: 70em; }
 .tech-panel input[type='range'] { accent-color: var(--series); }
+
+/* ---------- Compact headline: latest component target year ---------- */
+.targets-headline {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 2px 0 0;
+  padding: 6px 12px; border-left: 4px solid var(--text); background: var(--bg); border-radius: 4px;
+}
+.targets-headline .th-label { font-weight: 600; font-size: 0.95rem; }
+.targets-headline .th-value { font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.targets-headline .th-sub { flex-basis: 100%; color: var(--muted); font-size: 0.85rem; }
+:root[data-theme='ssl'] .targets-headline { border-left-color: var(--cardinal); background: var(--rail); border-radius: 2px; }
+:root[data-theme='ssl'] .targets-headline .th-value { font-family: var(--serif); font-weight: 600; color: var(--cardinal); }
+@media (max-width: 47.99rem) {
+  .targets-headline .th-value { font-size: 1.15rem; }
+}
