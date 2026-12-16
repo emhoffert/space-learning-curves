@@ -1,0 +1,10 @@
+{
+  "name": "space-learning-curves",
+  "version": "1.0.0",
+  "description": "Browser-only integrated learning-curve dashboard for space launch, Space PV and laser transmitters",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

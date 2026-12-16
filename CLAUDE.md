@@ -1,0 +1,27 @@
+# Space Learning Curves (integrated dashboard)
+
+Browser-only dashboard that overlays the Launch, Space PV and Laser Wright's-law simulators on one normalized cost index (100 = each technology's own starting cost). Vanilla ES modules, no dependencies, no build step. Fourth member of the family: `../launch-learning-curve`, `../space-pv-learning-curve`, `../laser-learning-curve`. Stanford SSL theme: `?theme=ssl`.
+
+## Layout
+- `src/vendor/`: model, chart and card code copied verbatim from the three siblings (see `PROVENANCE.md`). Never edit it here.
+- `src/adapters/`: one pure `TechModel` per technology, the only place that calls vendored model code. Phase 2 system economics consumes `snapshot(year)`.
+- `src/composite/`: pure series, x-domain, target grouping and focus-axis math.
+- `src/ui/`: composite chart, compact panels, expanded detail. `src/main.js`: state and wiring.
+- Design and plan: `docs/superpowers/`.
+
+## Rules
+- **Parity first.** `tests/regression.test.js` pins each technology's standalone default results through the adapters. A mismatch is a bug here, never a reason to change a sibling.
+- **Byte-identical copies.** `styles.css` = Launch's, `theme-ssl.css` = Space PV's, and everything in `src/vendor/` = its source. `tests/vendor.test.js` checks them. App styling goes in `app.css`; SSL-only rules there are scoped to `:root[data-theme='ssl']`.
+- **Curves end at each technology's configured experience range** (10 doublings). No extrapolation.
+- **Probabilities keep standalone semantics**: reached by the end of the range. No combined or system probability.
+- **Phase 1 shows no system economics**: no LCOE, ¢/kWh, $/kW delivered or Cost Advantage Year.
+- **Launch payload** is `payloadTonnes` (default 100) in the adapter. There is no UI control until the standalone Launch update is re-vendored, because the vendored Launch chart and cards hard-code 100 t.
+- **No Stanford logos.** Keep the "not an official Stanford page" footer.
+
+## Commands
+- Tests: `npm test`
+- Serve: `python3 -m http.server 8775 --bind 127.0.0.1`
+- Browser checks: `node tools/browser-check.mjs http://127.0.0.1:8775/` (Node 24+, Google Chrome). Screenshots go to `tools/out/`.
+
+## Release
+Feature branch → PR to `main` → GitHub Pages (legacy build from `main`) → annotated tag `vX.Y.Z` with the message `Version X.Y.Z - <summary>`. No GitHub Releases.
