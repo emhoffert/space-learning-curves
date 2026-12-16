@@ -5,6 +5,8 @@ import { TECH_IDS } from '../adapters/index.js';
 import { TECH_FMT, SHAPES } from './format.js';
 
 const pct = (lr) => `${(lr * 100).toFixed(1)}%`;
+// Whole year, or "after 2100" past the modeled-date cutoff (as the date labels read).
+const endYear = (y) => (y >= 2101 ? 'after 2100' : String(Math.floor(y)));
 
 export function panelText(model) {
   const f = TECH_FMT[model.id];
@@ -17,7 +19,7 @@ export function panelText(model) {
   const chance = t.status === 'start' ? '100%' : f.probability(model.probability.value);
   return {
     lr: pct(model.lr),
-    endOfRange: `End of range: ${f.cost(model.endOfRange.displayCost)} (${Math.floor(model.endOfRange.year)})`,
+    endOfRange: `End of range: ${f.cost(model.endOfRange.displayCost)} (${endYear(model.endOfRange.year)})`,
     from: `from ${f.cost(model.displayC0)}`,
     target: `Target ${f.cost(t.displayValue)}`,
     targetYear: t.label,

@@ -15,7 +15,7 @@ function el(name, attrs = {}, text) {
   return node;
 }
 
-const fmtIndex = (v) => (v >= 1 ? String(Math.round(v * 10) / 10) : String(v));
+const fmtIndex = (v) => (v >= 1 ? String(Math.round(v * 10) / 10) : String(parseFloat(v.toPrecision(3))));
 
 export function chartSize(width, compact) {
   return compact ? Math.round(Math.min(420, Math.max(300, width * 0.92))) : Math.round(Math.min(480, Math.max(340, width * 0.36)));
@@ -119,7 +119,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
   svg.append(grid);
 
   // Target guides, grouped milestone bands and the all-targets guide (under the curves).
-  const targets = list.map((mod) => targetPoint(mod, view)).filter((t) => t && t.inRange);
+  const targets = list.map((mod) => targetPoint(mod, view, x1)).filter((t) => t && t.inRange);
   const groups = groupTargets(targets, xs, compact ? 10 : 14, { byYear: calendar });
   const guides = el('g', { class: 'guides' });
   for (const g of groups) {
@@ -146,7 +146,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
   // Bands, then medians, then endpoint caps and target markers, per technology.
   const order = focus ? [...list.filter((x) => x.id !== focus), focused] : list;
   for (const mod of order) {
-    const s = seriesFor(mod, view);
+    const s = seriesFor(mod, view, x1);
     const state = focus ? (focus === mod.id ? 'focus' : 'dim') : 'all';
     const g = el('g', { class: `series s-${mod.id} ${state}`, 'data-tech': mod.id });
     if (state !== 'dim') {
@@ -154,17 +154,19 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
       g.append(el('path', { class: 'band-inner', d: bandPath(s.bands.p75, s.bands.p25, xs, ys) }));
     }
     g.append(el('path', { class: 'median', d: linePath(s.median, xs, ys) }));
-    const ex = xs(s.end.x);
-    const ey = ys(s.end.index);
-    const cap = el('line', { class: 'end-cap', x1: ex, x2: ex, y1: ey - 6, y2: ey + 6 });
     const f = TECH_FMT[mod.id];
-    cap.append(el('title', {}, `${mod.label}: end of modeled range, ${f.q(mod.qMax)}${calendar ? ` (${Math.floor(mod.endOfRange.year)})` : ''}`));
-    g.append(cap);
-    const t = targetPoint(mod, view);
+    if (!s.clipped) {
+      const ex = xs(s.end.x);
+      const ey = ys(s.end.index);
+      const cap = el('line', { class: 'end-cap', x1: ex, x2: ex, y1: ey - 6, y2: ey + 6 });
+      cap.append(el('title', {}, `${mod.label}: end of modeled range, ${f.q(mod.qMax)}${calendar ? ` (${Math.floor(mod.endOfRange.year)})` : ''}`));
+      g.append(cap);
+    }
+    const t = targetPoint(mod, view, x1);
     if (t && t.inRange) {
       const mk = marker(SHAPES[mod.id], xs(t.x), ys(t.index), compact ? 5 : 5.5);
       mk.setAttribute('class', 'target-marker');
-      mk.append(el('title', {}, `${mod.label} target ${f.cost(mod.target.displayValue)}: ${mod.target.label}`));
+      mk.append(el('title', {}, `${mod.label} target ${f.cost(mod.target.displayValue)}: ${mod.target.status === 'start' ? 'met at start' : mod.target.label}`));
       g.append(mk);
     }
     svg.append(g);

@@ -35,3 +35,8 @@ test('edge statuses read plainly', () => {
   assert.equal(start.probability, '100% chance by 1.02 GW');
   assert.equal(panelText(make('pv', { target: 0.5 })).targetNote, 'at 726 GW, beyond displayed range');
 });
+
+test('review C1: an end of range past 2100 reads "after 2100", not a raw year', () => {
+  const m = make('pv', { scenario: 'custom', cadence: { first: 1, growth: 0 } });
+  assert.equal(panelText(m).endOfRange, 'End of range: $0.752/W (after 2100)');
+});

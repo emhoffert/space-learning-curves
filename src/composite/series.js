@@ -9,37 +9,67 @@ import { logTicks } from '../vendor/pv/core/scale.js';
 
 const xOf = (p, view) => (view === 'calendar' ? p.year : p.d);
 
+// Calendar axes stop at the year the modeled-date labels stop (they read "after 2100" beyond it),
+// so a very slow custom cadence cannot stretch the axis over centuries.
+export const CALENDAR_CAP = 2100;
+
 export function xDomain(models, view) {
   if (view === 'calendar') {
-    return [Math.floor(Math.min(...models.map((m) => m.startYear))), Math.ceil(Math.max(...models.map((m) => m.endOfRange.year)) - 1e-9)];
+    const end = Math.ceil(Math.max(...models.map((m) => m.endOfRange.year)) - 1e-9);
+    return [Math.floor(Math.min(...models.map((m) => m.startYear))), Math.min(end, CALENDAR_CAP)];
   }
   return [0, Math.ceil(Math.max(...models.map((m) => m.doublingsAtQ(m.qMax))) - 1e-9)];
 }
 
 // Log index domain: from just below the lowest p5 value up to a little above 100.
+// Only targets that are drawn (crossed inside the displayed range) widen the domain.
 export function yDomain(models) {
-  const lows = models.map((m) => Math.min(m.bands().p5.at(-1).index, m.target.index, m.indexAtQ(m.qMax)));
+  const lows = models.map((m) => {
+    const t = targetPoint(m, 'doublings');
+    return Math.min(m.bands().p5.at(-1).index, m.indexAtQ(m.qMax), t && t.inRange ? t.index : Infinity);
+  });
   return [Math.min(...lows) * 0.8, 115];
 }
 
-export const INDEX_TICKS = Object.freeze([100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1]);
-export const indexTicks = (min) => INDEX_TICKS.filter((v) => v >= min);
+// Index ticks from 100 down to `min`: 1-2-5 per decade, or one per decade when that is too many.
+export function indexTicks(min) {
+  const all = logTicks(min, 100).reverse();
+  return all.length <= 10 ? all : all.filter((v) => Math.log10(v) % 1 === 0 || v === 100);
+}
 
-export function seriesFor(model, view) {
+// Keeps points with x <= xMax, ending exactly at xMax (log-linear interpolation of the index).
+function clipAt(points, xMax) {
+  const i = points.findIndex((p) => p.x > xMax);
+  if (i <= 0) return points;
+  const a = points[i - 1];
+  const b = points[i];
+  const f = (xMax - a.x) / (b.x - a.x);
+  const index = Math.exp(Math.log(a.index) + f * (Math.log(b.index) - Math.log(a.index)));
+  return [...points.slice(0, i), { x: xMax, index, q: a.q + f * (b.q - a.q), year: a.year + f * (b.year - a.year) }];
+}
+
+// xMax (optional) clips the curve and its bands at the edge of a capped calendar axis; `clipped`
+// then says the technology's range continues past the chart, so no endpoint cap is drawn.
+export function seriesFor(model, view, xMax = Infinity) {
   const b = model.bands();
-  const map = (pts) => pts.map((p) => ({ x: xOf(p, view), index: p.index, q: p.q, year: p.year }));
+  const map = (pts) => clipAt(pts.map((p) => ({ x: xOf(p, view), index: p.index, q: p.q, year: p.year })), xMax);
   const median = map(b.p50);
   return {
     median,
     bands: { p5: map(b.p5), p25: map(b.p25), p75: map(b.p75), p95: map(b.p95) },
     end: median.at(-1),
+    clipped: xOf(b.p50.at(-1), view) > xMax,
   };
 }
 
-export function targetPoint(model, view) {
+// A target at or above the starting cost is met at the start: its marker sits on the curve's first
+// point (index 100), not above the plot.
+export function targetPoint(model, view, xMax = Infinity) {
   const t = model.target;
   if (t.year === null) return null;
-  return { id: model.id, x: view === 'calendar' ? t.year : t.d, year: t.year, index: t.index, label: t.label, inRange: !t.beyondRange };
+  const x = view === 'calendar' ? t.year : t.d;
+  const index = t.status === 'start' ? 100 : t.index;
+  return { id: model.id, x, year: t.year, index, label: t.label, inRange: !t.beyondRange && x <= xMax };
 }
 
 // Groups target points whose calendar year matches or whose pixel positions are closer than

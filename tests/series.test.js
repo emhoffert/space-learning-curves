@@ -78,3 +78,36 @@ test('index ticks and y-domain', () => {
   const [lo, hi] = yDomain(models());
   assert.ok(lo > 0 && lo < 8.662 && hi >= 100);
 });
+
+test('review C1: a very slow custom cadence caps the calendar at 2100 and clips curves there', () => {
+  const ms = models({ pv: { scenario: 'custom', cadence: { first: 1, growth: 0 } }, laser: { scenario: 'custom', cadence: { first: 0.001, growth: 0 } } });
+  const [, x1] = xDomain(ms, 'calendar');
+  assert.equal(x1, 2100);
+  const s = seriesFor(ms[1], 'calendar', x1);
+  assert.ok(s.median.every((p) => p.x <= 2100 + 1e-9));
+  for (const k of ['p5', 'p25', 'p75', 'p95']) assert.ok(s.bands[k].every((p) => p.x <= 2100 + 1e-9), k);
+  near(s.median.at(-1).x, 2100, 1e-9);
+  assert.equal(s.clipped, true);
+  assert.equal(seriesFor(ms[0], 'calendar', x1).clipped, false);
+  assert.equal(targetPoint(ms[1], 'calendar', x1).inRange, false);
+});
+
+test('review I1: a target met at the start sits on the curve start, inside the plot', () => {
+  const [l] = models({ launch: { targetPerKg: 2000 } });
+  const t = targetPoint(l, 'calendar');
+  assert.equal(t.x, 2027);
+  assert.equal(t.index, 100);
+  assert.equal(t.label, 'early 2027');
+  const [lo, hi] = yDomain([l]);
+  assert.ok(t.index <= hi && t.index >= lo);
+});
+
+test('review I2: unreached targets do not stretch the y-axis; ticks cover deep ranges', () => {
+  const base = yDomain(models());
+  const far = yDomain(models({ pv: { target: 0.0001 } }));
+  near(far[0], base[0], 1e-12);
+  const deep = indexTicks(0.001);
+  assert.ok(deep.includes(100) && deep.includes(0.001));
+  assert.ok(deep.length <= 10);
+  assert.deepEqual(indexTicks(4), [100, 50, 20, 10, 5]);
+});
