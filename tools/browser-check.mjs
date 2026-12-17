@@ -39,7 +39,7 @@ const CHECK = `(() => {
 
 // Near-term defaults (calculated by the adapters; Stretch reproduces the standalone pinned dates).
 // Near-term defaults with Launch extended through 2041 (Base: 50,000 launches by 2041.0).
-const PINNED = ['$21.96/kg (by 2041)', 'mid 2030', 'late 2032', '94%', '95%', '97%', '$100/kg', '$2/W', '$10/W optical', 'by launch 50,000'];
+const PINNED = ['$21.96/kg (by 2041)', 'mid 2032', 'late 2032', '85%', '95%', '97%', '$60/kg', '$2/W', '$10/W optical', 'by launch 50,000'];
 const LINKS = {
   launch: 'https://emhoffert.github.io/launch-learning-curve/',
   pv: 'https://emhoffert.github.io/space-pv-learning-curve/',
