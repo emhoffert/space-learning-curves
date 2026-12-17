@@ -39,7 +39,7 @@ const CHECK = `(() => {
 
 // Near-term defaults (calculated by the adapters; Stretch reproduces the standalone pinned dates).
 // Near-term defaults with Launch extended through 2041 (Base: 50,000 launches by 2041.0).
-const PINNED = ['$21.96/kg (by 2041)', 'mid 2032', 'late 2032', '85%', '95%', '97%', '$60/kg', '$2/W', '$10/W optical', 'by launch 50,000'];
+const PINNED = ['$21.96/kg (by 2041)', 'mid 2030', 'early 2030', '94%', '99%', '>99%', '$100/kg', '$3/W', '$15/W optical', 'by launch 50,000'];
 const LINKS = {
   launch: 'https://emhoffert.github.io/launch-learning-curve/',
   pv: 'https://emhoffert.github.io/space-pv-learning-curve/',
@@ -79,13 +79,13 @@ try {
         const shell = await b.evaluate("getComputedStyle(document.querySelector('.inst-header')).display");
         if ((shell !== 'none') !== (theme === 'ssl')) p.push(`SSL shell display ${shell}`);
         const head = await b.evaluate("document.getElementById('th-value').textContent");
-        if (head !== 'late 2032') p.push(`headline value ${head}`);
+        if (head !== 'mid 2030') p.push(`headline value ${head}`);
         const label = await b.evaluate("document.getElementById('th-label').textContent");
         if (label !== 'All near-term component targets reached') p.push(`headline label ${label}`);
         const pressed = await b.evaluate("[...document.querySelectorAll('[aria-pressed=true]')].map((x) => x.textContent.trim()).join('|')");
         for (const want of ['Calendar', 'Base', 'All', 'Near-term']) if (!pressed.split('|').includes(want)) p.push(`${want} not selected on load (${pressed})`);
         if (await b.evaluate("document.querySelectorAll('#composite .right-axis').length")) p.push('right axis shown with All');
-        if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers');
+        if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers'); if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('near-term: expected one shared 2030 milestone band');
         if (w < 600) {
           // Phones: secondary settings start collapsed, open with one tap and close with another.
           const state = "getComputedStyle(document.getElementById('secondary-controls')).display + '|' + document.getElementById('settings-toggle').getAttribute('aria-expanded')";

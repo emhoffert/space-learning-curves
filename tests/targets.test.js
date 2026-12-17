@@ -5,7 +5,7 @@ import { TARGET_SETS, targetsOf } from '../src/targets.js';
 import { detailEdit } from '../src/ui/detail-model.js';
 
 test('target presets match the directive', () => {
-  assert.deepEqual(TARGET_SETS.nearterm, { launch: 60, pv: 2, laser: 10 });
+  assert.deepEqual(TARGET_SETS.nearterm, { launch: 100, pv: 3, laser: 15 });
   assert.deepEqual(TARGET_SETS.stretch, { launch: 35, pv: 1.5, laser: 7 });
 });
 
@@ -14,7 +14,7 @@ test('the dashboard loads with All, Near-term, Calendar and Base', () => {
   assert.equal(s.focus, null);
   assert.equal(s.targetSet, 'nearterm');
   assert.equal(s.view, 'calendar');
-  assert.deepEqual(targetsOf(s), { launch: 60, pv: 2, laser: 10 });
+  assert.deepEqual(targetsOf(s), { launch: 100, pv: 3, laser: 15 });
   for (const id of ['launch', 'pv', 'laser']) assert.equal(s.techs[id].scenario, 'base');
 });
 
@@ -22,9 +22,9 @@ test('near-term target years are calculated and precede stretch years', () => {
   const store = createStore();
   const near = Object.fromEntries(Object.entries(store.models()).map(([id, m]) => [id, m.target.year]));
   // Launch on the extended (through 2041) Base cadence.
-  assert.equal(store.models().launch.target.label, 'mid 2032');
-  assert.equal(store.models().pv.target.label, 'late 2032');
-  assert.equal(store.models().laser.target.label, 'late 2032');
+  assert.equal(store.models().launch.target.label, 'mid 2030');
+  assert.equal(store.models().pv.target.label, 'early 2030');
+  assert.equal(store.models().laser.target.label, 'mid 2030');
   store.set({ targetSet: 'stretch' });
   assert.equal(store.get().targetSet, 'stretch');
   assert.deepEqual(targetsOf(store.get()), { launch: 35, pv: 1.5, laser: 7 });
@@ -50,11 +50,11 @@ test('editing one target switches to Custom and keeps the others', () => {
   const store = createStore();
   store.set({ techs: { laser: detailEdit('laser', store.get().techs.laser, 'target', 7) } });
   assert.equal(store.get().targetSet, 'custom');
-  assert.deepEqual(targetsOf(store.get()), { launch: 60, pv: 2, laser: 7 });
+  assert.deepEqual(targetsOf(store.get()), { launch: 100, pv: 3, laser: 7 });
   store.set({ targetSet: 'custom' });
-  assert.deepEqual(targetsOf(store.get()), { launch: 60, pv: 2, laser: 7 });
+  assert.deepEqual(targetsOf(store.get()), { launch: 100, pv: 3, laser: 7 });
   store.set({ targetSet: 'nearterm' });
-  assert.deepEqual(targetsOf(store.get()), { launch: 60, pv: 2, laser: 10 });
+  assert.deepEqual(targetsOf(store.get()), { launch: 100, pv: 3, laser: 15 });
 });
 
 test('non-target edits keep the selected target configuration', () => {
@@ -94,9 +94,10 @@ test('option A stretch: all three targets cross in 2035, within 6 months, and fo
   assert.deepEqual(groups.map((g) => [g.label, g.members.map((m) => m.id)]), [['2035', ['laser', 'pv', 'launch']]]);
 });
 
-test('near-term: Launch $60/kg aligns with Space PV $2/W and Laser $10/W optical within ~4 months at Base', () => {
+test('near-term: Launch $100/kg, Space PV $3/W and Laser $15/W optical all cross in 2030, within 6 months, at Base', () => {
   const store = createStore();
   const years = Object.values(store.models()).map((m) => m.target.year);
-  assert.ok((Math.max(...years) - Math.min(...years)) * 12 < 4.5);
-  assert.equal(store.models().launch.target.q, 2899);
+  assert.ok((Math.max(...years) - Math.min(...years)) * 12 < 6);
+  assert.ok(years.every((y) => Math.floor(y) === 2030));
+  assert.equal(store.models().launch.target.q, 682);
 });

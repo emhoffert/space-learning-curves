@@ -18,7 +18,7 @@ test('the global scenario sets all three; overriding one makes it mixed', () => 
   assert.equal(globalScenario(store.get()), 'base');
   store.set({ scenario: 'aggressive' });
   for (const id of ['launch', 'pv', 'laser']) assert.equal(store.get().techs[id].scenario, 'aggressive');
-  assert.equal(store.models().laser.target.label, 'early 2030'); // Near-term $10/W optical (the app default)
+  assert.equal(store.models().laser.target.label, 'late 2028'); // Near-term $15/W optical (the app default), Aggressive
   store.set({ techs: { pv: { scenario: 'conservative' } } });
   assert.equal(globalScenario(store.get()), 'mixed');
 });

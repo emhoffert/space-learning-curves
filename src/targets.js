@@ -3,7 +3,7 @@
 // starting costs, experience and production assumptions are untouched.
 
 export const TARGET_SETS = Object.freeze({
-  nearterm: Object.freeze({ launch: 60, pv: 2, laser: 10 }), // $/kg, $/W electrical, $/W optical; ~4 months apart at Base
+  nearterm: Object.freeze({ launch: 100, pv: 3, laser: 15 }), // $/kg, $/W electrical, $/W optical; all in 2030 at Base
   stretch: Object.freeze({ launch: 35, pv: 1.5, laser: 7 }), // Option A: all three cross within ~5 months at Base
 });
 

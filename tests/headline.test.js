@@ -10,8 +10,8 @@ test('near-term headline is the latest near-term target year', () => {
   assert.deepEqual(head(createStore()), {
     eyebrow: 'Near-term component milestone',
     label: 'All near-term component targets reached',
-    value: 'late 2032',
-    sub: 'Latest of the Launch, Space PV and Laser near-term target dates (Launch mid 2032 · Space PV late 2032 · Laser late 2032). Component milestone, not a system-cost result.',
+    value: 'mid 2030',
+    sub: 'Latest of the Launch, Space PV and Laser near-term target dates (Launch mid 2030 · Space PV early 2030 · Laser mid 2030). Component milestone, not a system-cost result.',
   });
 });
 
@@ -31,15 +31,15 @@ test('custom headline names the latest of the three custom dates', () => {
   assert.equal(h.eyebrow, 'Custom component milestone');
   assert.equal(h.label, 'All custom component targets reached');
   assert.equal(h.value, 'mid 2038');
-  assert.match(h.sub, /^Latest of the three custom target dates \(Launch mid 2032 · Space PV mid 2038 · Laser late 2032\)/);
+  assert.match(h.sub, /^Latest of the three custom target dates \(Launch mid 2030 · Space PV mid 2038 · Laser mid 2030\)/);
 });
 
 test('headline updates with learning rates and scenarios', () => {
   const store = createStore();
   store.set({ scenario: 'conservative' });
-  assert.equal(head(store).value, 'mid 2042');
+  assert.equal(head(store).value, 'mid 2037'); // Conservative near-term: set by Laser $15/W optical
   store.set({ techs: { laser: { lr: 0.3 } } });
-  assert.notEqual(head(store).value, 'mid 2042');
+  assert.notEqual(head(store).value, 'mid 2037');
 });
 
 test('targets outside the modeled range give no combined date', () => {
@@ -48,7 +48,7 @@ test('targets outside the modeled range give no combined date', () => {
   const h = head(store);
   assert.equal(h.label, 'Not all selected component targets are reached within the modeled range.');
   assert.equal(h.value, '');
-  assert.equal(h.sub, 'Outside the modeled range: Space PV, Laser. Launch mid 2032. Component milestone, not a system-cost result.');
+  assert.equal(h.sub, 'Outside the modeled range: Space PV, Laser. Launch mid 2030. Component milestone, not a system-cost result.');
 });
 
 test('stretch headline names Launch when its crossing moves past the modeled range', () => {
