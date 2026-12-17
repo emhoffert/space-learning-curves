@@ -12,8 +12,8 @@ Browser-only dashboard that overlays the Launch, Space PV and Laser Wright's-law
 ## Rules
 - **Parity first.** `tests/regression.test.js` pins each technology's standalone default results through the adapters. A mismatch is a bug here, never a reason to change a sibling.
 - **Byte-identical copies.** `styles.css` = Launch's, `theme-ssl.css` = Space PV's, and everything in `src/vendor/` = its source. `tests/vendor.test.js` checks them. App styling goes in `app.css`; SSL-only rules there are scoped to `:root[data-theme='ssl']`.
-- **Curves end at each technology's configured experience range** (10 doublings). No extrapolation.
-- **Targets:** Near-term ($100/kg, $2/W, $10/W optical) is the app default; Stretch is $87.50/kg, $1.75/W, $8/W optical; editing any target switches to Custom (`src/targets.js`, `src/state.js`). Regression tests pin standalone parity at each adapter's own defaults, independent of these presets. The Stretch Launch target is crossed at launch 996 of 1,024, so a slightly lower learning rate moves it past the range (tested).
+- **Curves end at each technology's experience range**, never flattened or extended past it. Space PV and Laser keep their standalone 10-doubling ranges. Launch runs through 2041 on provisional S-curve cadences (`src/adapters/launch-cadence.js`: 25,000 / 50,000 / 100,000 launches by 2041.0, documented in the README); its learning curve, starting cost, learning rate and Monte Carlo are the standalone's. Standalone parity tests pass the standalone cadence and 1,024 launches explicitly.
+- **Targets:** Near-term ($100/kg, $2/W, $10/W optical) is the app default; Stretch is $87.50/kg, $1.75/W, $8/W optical; editing any target switches to Custom (`src/targets.js`, `src/state.js`).
 - **Probabilities keep standalone semantics**: reached by the end of the range. No combined or system probability.
 - **Phase 1 shows no system economics**: no LCOE, ¢/kWh, $/kW delivered or Cost Advantage Year.
 - **Launch payload** is `payloadTonnes` (default 100) in the adapter. There is no UI control until the standalone Launch update is re-vendored, because the vendored Launch chart and cards hard-code 100 t.

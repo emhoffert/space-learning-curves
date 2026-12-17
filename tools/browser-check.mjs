@@ -38,7 +38,8 @@ const CHECK = `(() => {
 })()`;
 
 // Near-term defaults (calculated by the adapters; Stretch reproduces the standalone pinned dates).
-const PINNED = ['$86.62/kg (2034)', 'late 2032', '59%', '95%', '97%', '$100/kg', '$2/W', '$10/W optical'];
+// Near-term defaults with Launch extended through 2041 (Base: 50,000 launches by 2041.0).
+const PINNED = ['$21.96/kg (by 2041)', 'mid 2030', 'late 2032', '94%', '95%', '97%', '$100/kg', '$2/W', '$10/W optical', 'by launch 50,000'];
 const LINKS = {
   launch: 'https://emhoffert.github.io/launch-learning-curve/',
   pv: 'https://emhoffert.github.io/space-pv-learning-curve/',
@@ -96,6 +97,10 @@ try {
         }
         const caps = await b.evaluate("document.querySelectorAll('#composite .end-cap').length");
         if (caps !== 3) p.push(`${caps} endpoint caps`);
+        // All three curves reach the right side of the 2027–2041 axis: the Launch end cap sits at 2041.
+        const ends = await b.evaluate("(() => { const svg = document.getElementById('composite'); const w = svg.viewBox.baseVal.width; return [...svg.querySelectorAll('.series')].map((g) => [g.dataset.tech, +(g.querySelector('.end-cap')?.getAttribute('x1') ?? 0) / w]); })()");
+        const launchEnd = ends.find(([id]) => id === 'launch')?.[1] ?? 0;
+        if (launchEnd < 0.9) p.push(`Launch curve ends at ${(launchEnd * 100).toFixed(0)}% of the chart width`);
         return p;
       });
       await step('doublings', "document.getElementById('view-doublings').click()", async () => {
@@ -110,11 +115,14 @@ try {
         const p = [];
         const v = await b.evaluate("document.getElementById('th-value').textContent + '|' + document.getElementById('th-label').textContent");
         if (v !== 'early 2034|All stretch component targets reached') p.push(`stretch headline ${v}`);
-        // $87.50/kg Launch target near the end of its range: marker drawn, all three grouped in one band.
+        // $87.50/kg Launch target (early 2031 on the extended cadence) formatted with cents; Space PV and
+        // Laser share the 2034 milestone band.
         const flags = await b.evaluate("[...document.querySelectorAll('#composite .flag-label')].map((t) => t.textContent).join('|')");
-        if (w > 600 && !flags.includes('Launch · $87.50/kg · early 2034')) p.push(`stretch Launch flag: ${flags}`);
+        if (w > 600 && !flags.includes('Launch · $87.50/kg · early 2031')) p.push(`stretch Launch flag: ${flags}`);
         if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('stretch: expected three markers');
         if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('stretch: expected one shared milestone band');
+        const panel = await b.evaluate("document.querySelector('[data-tech=launch] .stats').innerText");
+        if (!panel.includes('$87.50/kg')) p.push('stretch: Launch panel does not show $87.50/kg');
         await b.evaluate("document.querySelector('[data-target-set=nearterm]').click()");
         return p;
       });
@@ -170,6 +178,15 @@ try {
             await sleep(400);
             const href = await b.evaluate("document.querySelector('#detail .detail-head a').href");
             if (href !== LINKS[id]) p.push(`${id} link ${href}`);
+            if (id === 'launch') {
+              // Expanded Launch detail at the Stretch preset: its table and summary use $87.50/kg.
+              await b.evaluate("document.querySelector('[data-target-set=stretch]').click()");
+              await sleep(300);
+              const text = await b.evaluate("document.getElementById('detail').innerText");
+              if (!text.includes('$87.50/kg')) p.push('Launch detail does not show $87.50/kg');
+              if (text.split('Target $87.5/kg').join('').includes('$87.5/kg')) p.push('Launch detail text shows $87.5/kg outside the vendored chart label');
+              await b.evaluate("document.querySelector('[data-target-set=nearterm]').click()");
+            }
           }
           return p;
         });

@@ -21,13 +21,14 @@ test('the dashboard loads with All, Near-term, Calendar and Base', () => {
 test('near-term target years are calculated and precede stretch years', () => {
   const store = createStore();
   const near = Object.fromEntries(Object.entries(store.models()).map(([id, m]) => [id, m.target.year]));
-  assert.equal(store.models().launch.target.label, 'late 2032');
+  // Launch on the extended (through 2041) Base cadence.
+  assert.equal(store.models().launch.target.label, 'mid 2030');
   assert.equal(store.models().pv.target.label, 'late 2032');
   assert.equal(store.models().laser.target.label, 'late 2032');
   store.set({ targetSet: 'stretch' });
   assert.equal(store.get().targetSet, 'stretch');
   assert.deepEqual(targetsOf(store.get()), { launch: 87.5, pv: 1.75, laser: 8 });
-  assert.equal(store.models().launch.target.label, 'early 2034');
+  assert.equal(store.models().launch.target.label, 'early 2031');
   assert.equal(store.models().pv.target.label, 'early 2034');
   assert.equal(store.models().laser.target.label, 'early 2034');
   for (const id of ['launch', 'pv', 'laser']) assert.ok(near[id] < store.models()[id].target.year, id);
@@ -63,32 +64,30 @@ test('non-target edits keep the selected target configuration', () => {
   assert.equal(store.get().targetSet, 'nearterm');
 });
 
-test('stretch Launch $87.50/kg is reached inside the 1,024-launch range, near its endpoint', () => {
+test('stretch Launch $87.50/kg: launch 996, now well inside the extended 50,000-launch range', () => {
   const store = createStore();
   store.set({ targetSet: 'stretch' });
   const l = store.models().launch;
   assert.equal(l.target.q, 996);
   assert.equal(l.target.beyondRange, false);
+  assert.equal(l.qMax, 50000);
   assert.ok(l.target.year < l.endOfRange.year);
-  assert.equal(l.probability.value, 0.5107);
 });
 
-test('one slider step lower pushes the stretch Launch crossing past the range: no combined date', () => {
+test('a lower Launch learning rate no longer pushes the stretch crossing past the range', () => {
   const store = createStore();
   store.set({ targetSet: 'stretch' });
   store.set({ techs: { launch: { lr: 0.216 } } });
   assert.equal(store.models().launch.target.q, 1032);
-  assert.equal(store.models().launch.target.beyondRange, true);
+  assert.equal(store.models().launch.target.beyondRange, false);
   assert.equal(store.get().targetSet, 'stretch', 'a learning-rate change keeps the preset');
 });
 
-test('all three stretch targets fall in 2034 and form one milestone group', async () => {
+test('with current stretch presets, Launch (2031) separates from Space PV and Laser (2034)', async () => {
   const { groupTargets, targetPoint } = await import('../src/composite/series.js');
   const store = createStore();
   store.set({ targetSet: 'stretch' });
   const pts = Object.values(store.models()).map((m) => targetPoint(m, 'calendar'));
   const groups = groupTargets(pts, (x) => (x - 2027) * 100, 14);
-  assert.equal(groups.length, 1);
-  assert.equal(groups[0].members.length, 3);
-  assert.equal(groups[0].label, '2034');
+  assert.deepEqual(groups.map((g) => [g.label, g.members.map((m) => m.id)]), [['2031', ['launch']], ['2034', ['pv', 'laser']]]);
 });

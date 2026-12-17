@@ -8,17 +8,20 @@ const models = (patches = {}) => TECH_IDS.map((id) => createModel(id, { ...defau
 
 test('x-domain spans all three technologies in each view', () => {
   assert.deepEqual(xDomain(models(), 'calendar'), [2027, 2041]);
-  assert.deepEqual(xDomain(models(), 'doublings'), [0, 10]);
+  // Launch now runs to launch 50,000 (Base, through 2041): log2(50,000) ≈ 15.6 doublings.
+  assert.deepEqual(xDomain(models(), 'doublings'), [0, 16]);
 });
 
 test('each curve and band stops at its own experience endpoint', () => {
   const [l, p] = models();
   const s = seriesFor(l, 'calendar');
-  near(s.median.at(-1).x, 2034.1228, 1e-4);
-  near(s.end.x, 2034.1228, 1e-4);
-  for (const k of ['p5', 'p25', 'p75', 'p95']) near(s.bands[k].at(-1).x, 2034.1228, 1e-4, k);
+  // Launch is extended through 2041: its last launch (50,000 at Base) falls just before 2041.0.
+  assert.ok(s.end.x > 2040.99 && s.end.x <= 2041, String(s.end.x));
+  assert.equal(s.median.at(-1).x, s.end.x);
+  for (const k of ['p5', 'p25', 'p75', 'p95']) assert.equal(s.bands[k].at(-1).x, s.end.x, k);
+  assert.equal(s.clipped, false);
   near(seriesFor(p, 'calendar').end.x, 2040.9212, 1e-4);
-  assert.equal(seriesFor(l, 'doublings').end.x, 10);
+  near(seriesFor(l, 'doublings').end.x, Math.log2(50000), 1e-12);
   assert.equal(s.median[0].index, 100);
 });
 
@@ -27,7 +30,7 @@ test('target points sit at the modeled year or doublings', () => {
   const t = targetPoint(z, 'doublings');
   near(t.x, 8.0296, 1e-4);
   near(t.index, 16.667, 1e-3);
-  assert.equal(targetPoint(l, 'calendar').label, 'late 2032');
+  assert.equal(targetPoint(l, 'calendar').label, 'mid 2030'); // $100/kg at launch 682 on the extended Base cadence
   assert.equal(targetPoint(l, 'calendar').inRange, true);
 });
 

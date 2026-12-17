@@ -5,24 +5,24 @@ import { panelText } from '../src/ui/panels.js';
 
 const make = (id, patch = {}) => createModel(id, { ...defaultState(id), ...patch });
 
-test('Launch compact panel text at defaults', () => {
+test('Launch compact panel text at defaults (extended through 2041, Base: 50,000 launches)', () => {
   assert.deepEqual(panelText(make('launch')), {
     lr: '21.7%',
-    endOfRange: 'End of range: $86.62/kg (2034)',
+    endOfRange: 'End of range: $21.96/kg (by 2041)',
     from: 'from $1,000/kg',
     target: 'Target $100/kg',
-    targetYear: 'late 2032',
+    targetYear: 'mid 2030',
     targetNote: 'at launch 682',
-    probability: '59% chance by launch 1,024',
+    probability: '94% chance by launch 50,000',
   });
 });
 
 test('Space PV and Laser probabilities use their standalone wording', () => {
   assert.equal(panelText(make('pv')).probability, '68% chance by 205 GW');
-  assert.equal(panelText(make('pv')).endOfRange, 'End of range: $0.752/W (2040)');
+  assert.equal(panelText(make('pv')).endOfRange, 'End of range: $0.752/W (by 2041)');
   const z = panelText(make('laser'));
   assert.equal(z.probability, '76% chance by 1.02 GW');
-  assert.equal(z.endOfRange, 'End of range: $3.22/W optical (2040)');
+  assert.equal(z.endOfRange, 'End of range: $3.22/W optical (by 2041)');
   assert.equal(z.target, 'Target $5/W optical');
   assert.equal(z.targetYear, 'early 2037');
 });

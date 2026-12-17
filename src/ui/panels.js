@@ -5,8 +5,9 @@ import { TECH_IDS } from '../adapters/index.js';
 import { TECH_FMT, SHAPES } from './format.js';
 
 const pct = (lr) => `${(lr * 100).toFixed(1)}%`;
-// Whole year, or "after 2100" past the modeled-date cutoff (as the date labels read).
-const endYear = (y) => (y >= 2101 ? 'after 2100' : String(Math.floor(y)));
+// "by YYYY", or "after 2100" past the modeled-date cutoff (as the date labels read).
+// The range ends before Jan 1 of the next year boundary: "by 2041" for a last point in late 2040.
+const endYear = (y) => (y >= 2101 ? 'after 2100' : `by ${Math.ceil(y - 1e-9)}`);
 
 export function panelText(model) {
   const f = TECH_FMT[model.id];
