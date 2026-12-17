@@ -38,7 +38,7 @@ const CHECK = `(() => {
 })()`;
 
 // Near-term defaults (calculated by the adapters; Stretch reproduces the standalone pinned dates).
-const PINNED = ['$86.62/kg (2034)', 'mid 2028', 'late 2032', '91%', '95%', '97%', '$200/kg', '$10/W optical'];
+const PINNED = ['$86.62/kg (2034)', 'late 2032', '59%', '95%', '97%', '$100/kg', '$2/W', '$10/W optical'];
 const LINKS = {
   launch: 'https://emhoffert.github.io/launch-learning-curve/',
   pv: 'https://emhoffert.github.io/space-pv-learning-curve/',
@@ -109,7 +109,12 @@ try {
       await step('stretch', "document.getElementById('view-calendar').click(); document.querySelector('[data-target-set=stretch]').click()", async () => {
         const p = [];
         const v = await b.evaluate("document.getElementById('th-value').textContent + '|' + document.getElementById('th-label').textContent");
-        if (v !== 'mid 2038|All stretch component targets reached') p.push(`stretch headline ${v}`);
+        if (v !== 'early 2034|All stretch component targets reached') p.push(`stretch headline ${v}`);
+        // $87.50/kg Launch target near the end of its range: marker drawn, all three grouped in one band.
+        const flags = await b.evaluate("[...document.querySelectorAll('#composite .flag-label')].map((t) => t.textContent).join('|')");
+        if (w > 600 && !flags.includes('Launch · $87.50/kg · early 2034')) p.push(`stretch Launch flag: ${flags}`);
+        if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('stretch: expected three markers');
+        if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('stretch: expected one shared milestone band');
         await b.evaluate("document.querySelector('[data-target-set=nearterm]').click()");
         return p;
       });

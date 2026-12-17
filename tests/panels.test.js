@@ -40,3 +40,12 @@ test('review C1: an end of range past 2100 reads "after 2100", not a raw year', 
   const m = make('pv', { scenario: 'custom', cadence: { first: 1, growth: 0 } });
   assert.equal(panelText(m).endOfRange, 'End of range: $0.752/W (after 2100)');
 });
+
+test('dashboard labels show cents for fractional Launch $/kg targets', async () => {
+  const { TECH_FMT } = await import('../src/ui/format.js');
+  assert.equal(TECH_FMT.launch.cost(87.5), '$87.50/kg');
+  assert.equal(TECH_FMT.launch.cost(86.6199), '$86.62/kg');
+  assert.equal(TECH_FMT.launch.cost(100), '$100/kg');
+  assert.equal(TECH_FMT.launch.cost(1000), '$1,000/kg');
+  assert.equal(TECH_FMT.pv.cost(1.75), '$1.75/W');
+});
