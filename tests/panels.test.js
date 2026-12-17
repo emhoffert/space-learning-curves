@@ -48,4 +48,8 @@ test('dashboard labels show cents for fractional Launch $/kg targets', async () 
   assert.equal(TECH_FMT.launch.cost(100), '$100/kg');
   assert.equal(TECH_FMT.launch.cost(1000), '$1,000/kg');
   assert.equal(TECH_FMT.pv.cost(1.75), '$1.75/W');
+  assert.equal(TECH_FMT.pv.cost(1.5), '$1.50/W');
+  assert.equal(TECH_FMT.pv.cost(2), '$2/W');
+  assert.equal(TECH_FMT.pv.cost(0.752), '$0.752/W');
+  assert.equal(TECH_FMT.pv.cost(7), '$7/W');
 });

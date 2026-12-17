@@ -114,15 +114,16 @@ try {
       await step('stretch', "document.getElementById('view-calendar').click(); document.querySelector('[data-target-set=stretch]').click()", async () => {
         const p = [];
         const v = await b.evaluate("document.getElementById('th-value').textContent + '|' + document.getElementById('th-label').textContent");
-        if (v !== 'early 2034|All stretch component targets reached') p.push(`stretch headline ${v}`);
-        // $87.50/kg Launch target (early 2031 on the extended cadence) formatted with cents; Space PV and
-        // Laser share the 2034 milestone band.
+        if (v !== 'mid 2035|All stretch component targets reached') p.push(`stretch headline ${v}`);
+        // Option A Stretch ($35/kg, $1.50/W, $7/W optical): all three cross in 2035 and share one band.
         const flags = await b.evaluate("[...document.querySelectorAll('#composite .flag-label')].map((t) => t.textContent).join('|')");
-        if (w > 600 && !flags.includes('Launch · $87.50/kg · early 2031')) p.push(`stretch Launch flag: ${flags}`);
+        for (const want of ['Launch · $35/kg · mid 2035', 'Space PV · $1.50/W · early 2035', 'Laser · $7/W optical · early 2035']) {
+          if (w > 600 && !flags.includes(want)) p.push(`stretch flag missing "${want}": ${flags}`);
+        }
         if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('stretch: expected three markers');
         if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('stretch: expected one shared milestone band');
-        const panel = await b.evaluate("document.querySelector('[data-tech=launch] .stats').innerText");
-        if (!panel.includes('$87.50/kg')) p.push('stretch: Launch panel does not show $87.50/kg');
+        const panel = await b.evaluate("document.querySelector('[data-tech=pv] .stats').innerText");
+        if (!panel.includes('$1.50/W')) p.push('stretch: Space PV panel does not show $1.50/W');
         await b.evaluate("document.querySelector('[data-target-set=nearterm]').click()");
         return p;
       });
@@ -179,8 +180,8 @@ try {
             const href = await b.evaluate("document.querySelector('#detail .detail-head a').href");
             if (href !== LINKS[id]) p.push(`${id} link ${href}`);
             if (id === 'launch') {
-              // Expanded Launch detail at the Stretch preset: its table and summary use $87.50/kg.
-              await b.evaluate("document.querySelector('[data-target-set=stretch]').click()");
+              // A fractional Launch target typed in the detail ($87.50/kg) reads with cents in its table and summary.
+              await b.evaluate("(() => { const t = document.getElementById('d-targetPerKg'); t.value = '87.5'; t.dispatchEvent(new Event('change')); })()");
               await sleep(300);
               const text = await b.evaluate("document.getElementById('detail').innerText");
               if (!text.includes('$87.50/kg')) p.push('Launch detail does not show $87.50/kg');

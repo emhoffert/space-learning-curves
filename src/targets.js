@@ -4,7 +4,7 @@
 
 export const TARGET_SETS = Object.freeze({
   nearterm: Object.freeze({ launch: 100, pv: 2, laser: 10 }), // $/kg, $/W electrical, $/W optical
-  stretch: Object.freeze({ launch: 87.5, pv: 1.75, laser: 8 }),
+  stretch: Object.freeze({ launch: 35, pv: 1.5, laser: 7 }), // Option A: all three cross within ~5 months at Base
 });
 
 export const TARGET_SET_LABELS = Object.freeze({ nearterm: 'Near-term', stretch: 'Stretch', custom: 'Custom' });

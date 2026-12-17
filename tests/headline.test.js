@@ -15,13 +15,13 @@ test('near-term headline is the latest near-term target year', () => {
   });
 });
 
-test('stretch headline is the calculated early 2034 milestone', () => {
+test('stretch headline is the calculated mid 2035 milestone', () => {
   const store = createStore();
   store.set({ targetSet: 'stretch' });
   const h = head(store);
   assert.equal(h.eyebrow, 'Stretch component milestone');
   assert.equal(h.label, 'All stretch component targets reached');
-  assert.equal(h.value, 'early 2034');
+  assert.equal(h.value, 'mid 2035');
 });
 
 test('custom headline names the latest of the three custom dates', () => {
@@ -54,8 +54,8 @@ test('targets outside the modeled range give no combined date', () => {
 test('stretch headline names Launch when its crossing moves past the modeled range', () => {
   const store = createStore();
   store.set({ targetSet: 'stretch' });
-  store.set({ techs: { launch: { lr: 0.1 } } }); // $87.50/kg not reached within the model limit at 10%
+  store.set({ techs: { launch: { lr: 0.1 } } }); // $35/kg not reached within the model limit at 10%
   const h = head(store);
   assert.equal(h.label, 'Not all selected component targets are reached within the modeled range.');
-  assert.match(h.sub, /^Outside the modeled range: Launch\. Space PV early 2034 · Laser early 2034\./);
+  assert.match(h.sub, /^Outside the modeled range: Launch\. Space PV early 2035 · Laser early 2035\./);
 });
