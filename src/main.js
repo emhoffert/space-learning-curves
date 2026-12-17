@@ -30,7 +30,8 @@ function renderChartArea() {
   $('th-eyebrow').textContent = head.eyebrow;
   $('th-label').textContent = head.label;
   $('th-value').textContent = head.value;
-  $('th-sub').textContent = head.sub;
+  // The dates list is hidden on phones (each technology row shows its year); the note always shows.
+  $('th-sub').textContent = head.sub.replace(' Component milestone, not a system-cost result.', '');
   svg.setAttribute('aria-label', `Normalized cost index (100 = starting cost) for launch, Space PV and laser versus ${state.view === 'calendar' ? 'calendar year' : 'doublings of cumulative experience'}. Targets: ${Object.values(models).map((m) => `${m.label} ${m.target.label}`).join('; ')}.`);
 }
 
@@ -41,6 +42,9 @@ function renderControls() {
   const scenario = globalScenario(state);
   for (const b of document.querySelectorAll('#scenario-seg button')) b.setAttribute('aria-pressed', String(b.dataset.scenario === scenario));
   $('scenario-mixed').hidden = ['conservative', 'base', 'aggressive'].includes(scenario);
+  const names = { conservative: 'Conservative', base: 'Base', aggressive: 'Aggressive', mixed: 'Mixed', custom: 'Custom' };
+  const targetNames = { nearterm: 'Near-term', stretch: 'Stretch', custom: 'Custom' };
+  $('settings-summary').textContent = `${state.view === 'calendar' ? 'Calendar' : 'Doublings'} · ${names[scenario] ?? 'Custom'} · ${targetNames[state.targetSet]}`;
   for (const b of document.querySelectorAll('.tech-seg button')) b.setAttribute('aria-pressed', String(b.dataset.focus === (state.focus ?? 'all')));
   for (const b of document.querySelectorAll('#target-seg button')) b.setAttribute('aria-pressed', String(b.dataset.targetSet === state.targetSet));
 }
@@ -93,6 +97,11 @@ for (const b of document.querySelectorAll('.tech-seg button')) {
     store.set({ focus: id === 'all' || store.get().focus === id ? null : id });
   });
 }
+$('settings-toggle').addEventListener('click', () => {
+  const open = $('settings-toggle').getAttribute('aria-expanded') !== 'true';
+  $('settings-toggle').setAttribute('aria-expanded', String(open));
+  $('secondary-controls').classList.toggle('open', open);
+});
 for (const b of document.querySelectorAll('#target-seg button')) b.addEventListener('click', () => store.set({ targetSet: b.dataset.targetSet }));
 
 $('model-details-body').innerHTML = MODEL_DETAILS_HTML;

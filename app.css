@@ -196,5 +196,35 @@ main.integrated {
 @media (max-width: 47.99rem) {
   .tech-seg { width: 100%; }
   .tech-seg button { flex: 1 1 auto; justify-content: center; padding: 0 8px; gap: 5px; }
-  #target-hint { display: none; }
+  
+}
+
+/* ---------- Toolbar: labelled groups; secondary settings collapse on phones ---------- */
+.composite-controls { gap: 10px 22px; align-items: flex-end; }
+.secondary-controls { display: contents; }
+.ctl-group { display: inline-flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ctl-group > .muted { align-self: flex-start; }
+.ctl-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.target-hint { flex-basis: 100%; margin: -4px 0 0; }
+.settings-toggle { display: none; }
+@media (min-width: 77.5rem) { .tech-seg { margin-left: 0; } }
+@media (max-width: 47.99rem) {
+  .composite-controls { gap: 8px; }
+  .composite-controls > .ctl-group { width: 100%; }
+  .settings-toggle {
+    display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 6px 12px;
+    background: var(--surface); text-align: left; font-size: 0.9rem;
+  }
+  .settings-toggle .muted { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .settings-toggle .chev { margin-left: auto; transition: transform 0.15s; }
+  .settings-toggle[aria-expanded='true'] .chev { transform: rotate(180deg); }
+  .secondary-controls { display: none; width: 100%; flex-direction: column; gap: 8px; }
+  .secondary-controls.open { display: flex; }
+  .secondary-controls .ctl-group { width: 100%; }
+  .targets-headline .th-sub { display: none; }
+  .targets-headline { padding: 6px 10px; }
+}
+.targets-headline .th-note { flex-basis: 100%; color: var(--muted); font-size: 0.8rem; }
+@media (max-width: 47.99rem) {
+  .settings-toggle > span:first-child { white-space: nowrap; font-weight: 600; }
 }

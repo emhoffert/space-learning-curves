@@ -38,7 +38,7 @@ const CHECK = `(() => {
 })()`;
 
 // Near-term defaults (calculated by the adapters; Stretch reproduces the standalone pinned dates).
-const PINNED = ['$86.62/kg (2034)', 'late 2027', 'late 2032', '96%', '95%', '97%', '$250/kg', '$10/W optical'];
+const PINNED = ['$86.62/kg (2034)', 'mid 2028', 'late 2032', '91%', '95%', '97%', '$200/kg', '$10/W optical'];
 const LINKS = {
   launch: 'https://emhoffert.github.io/launch-learning-curve/',
   pv: 'https://emhoffert.github.io/space-pv-learning-curve/',
@@ -85,6 +85,15 @@ try {
         for (const want of ['Calendar', 'Base', 'All', 'Near-term']) if (!pressed.split('|').includes(want)) p.push(`${want} not selected on load (${pressed})`);
         if (await b.evaluate("document.querySelectorAll('#composite .right-axis').length")) p.push('right axis shown with All');
         if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers');
+        if (w < 600) {
+          // Phones: secondary settings start collapsed, open with one tap and close with another.
+          const state = "getComputedStyle(document.getElementById('secondary-controls')).display + '|' + document.getElementById('settings-toggle').getAttribute('aria-expanded')";
+          if (await b.evaluate(state) !== 'none|false') p.push('mobile settings not collapsed on load');
+          await b.evaluate("document.getElementById('settings-toggle').click()");
+          if (await b.evaluate(state) !== 'flex|true') p.push('mobile settings did not open');
+          await b.evaluate("document.getElementById('settings-toggle').click()");
+          if (await b.evaluate(state) !== 'none|false') p.push('mobile settings did not close');
+        }
         const caps = await b.evaluate("document.querySelectorAll('#composite .end-cap').length");
         if (caps !== 3) p.push(`${caps} endpoint caps`);
         return p;

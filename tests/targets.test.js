@@ -5,7 +5,7 @@ import { TARGET_SETS, targetsOf } from '../src/targets.js';
 import { detailEdit } from '../src/ui/detail-model.js';
 
 test('target presets match the directive', () => {
-  assert.deepEqual(TARGET_SETS.nearterm, { launch: 250, pv: 2, laser: 10 });
+  assert.deepEqual(TARGET_SETS.nearterm, { launch: 200, pv: 2, laser: 10 });
   assert.deepEqual(TARGET_SETS.stretch, { launch: 100, pv: 1, laser: 5 });
 });
 
@@ -14,14 +14,14 @@ test('the dashboard loads with All, Near-term, Calendar and Base', () => {
   assert.equal(s.focus, null);
   assert.equal(s.targetSet, 'nearterm');
   assert.equal(s.view, 'calendar');
-  assert.deepEqual(targetsOf(s), { launch: 250, pv: 2, laser: 10 });
+  assert.deepEqual(targetsOf(s), { launch: 200, pv: 2, laser: 10 });
   for (const id of ['launch', 'pv', 'laser']) assert.equal(s.techs[id].scenario, 'base');
 });
 
 test('near-term target years are calculated and precede stretch years', () => {
   const store = createStore();
   const near = Object.fromEntries(Object.entries(store.models()).map(([id, m]) => [id, m.target.year]));
-  assert.equal(store.models().launch.target.label, 'late 2027');
+  assert.equal(store.models().launch.target.label, 'mid 2028');
   assert.equal(store.models().pv.target.label, 'late 2032');
   assert.equal(store.models().laser.target.label, 'late 2032');
   store.set({ targetSet: 'stretch' });
@@ -49,11 +49,11 @@ test('editing one target switches to Custom and keeps the others', () => {
   const store = createStore();
   store.set({ techs: { laser: detailEdit('laser', store.get().techs.laser, 'target', 7) } });
   assert.equal(store.get().targetSet, 'custom');
-  assert.deepEqual(targetsOf(store.get()), { launch: 250, pv: 2, laser: 7 });
+  assert.deepEqual(targetsOf(store.get()), { launch: 200, pv: 2, laser: 7 });
   store.set({ targetSet: 'custom' });
-  assert.deepEqual(targetsOf(store.get()), { launch: 250, pv: 2, laser: 7 });
+  assert.deepEqual(targetsOf(store.get()), { launch: 200, pv: 2, laser: 7 });
   store.set({ targetSet: 'nearterm' });
-  assert.deepEqual(targetsOf(store.get()), { launch: 250, pv: 2, laser: 10 });
+  assert.deepEqual(targetsOf(store.get()), { launch: 200, pv: 2, laser: 10 });
 });
 
 test('non-target edits keep the selected target configuration', () => {

@@ -3,7 +3,7 @@
 // starting costs, experience and production assumptions are untouched.
 
 export const TARGET_SETS = Object.freeze({
-  nearterm: Object.freeze({ launch: 250, pv: 2, laser: 10 }), // $/kg, $/W electrical, $/W optical
+  nearterm: Object.freeze({ launch: 200, pv: 2, laser: 10 }), // $/kg, $/W electrical, $/W optical
   stretch: Object.freeze({ launch: 100, pv: 1, laser: 5 }),
 });
 
