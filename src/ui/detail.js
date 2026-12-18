@@ -4,8 +4,9 @@
 
 import * as launchChart from '../vendor/launch/chart.js';
 import * as launchCards from '../vendor/launch/cards.js';
-import { CADENCE_LIMITS, SCENARIO_LABELS as LAUNCH_SCENARIOS, milestoneRows as launchMilestones, yearTicks as launchYearTicks } from '../vendor/launch/cadence.js';
-import { exponentFromLearningRate } from '../vendor/launch/model.js';
+import { CADENCE_LIMITS, SCENARIO_LABELS as LAUNCH_SCENARIOS, modeledDateLabel } from '../vendor/launch/cadence.js';
+import { exponentFromLearningRate, findTargetLaunch, targetLaunchCost } from '../vendor/launch/model.js';
+import { TECH_FMT } from './format.js';
 import { formatCost, formatCostPerKg, formatPercent } from '../vendor/launch/format.js';
 import * as pvChart from '../vendor/pv/ui/chart.js';
 import * as pvCards from '../vendor/pv/ui/cards.js';
@@ -16,7 +17,7 @@ import * as laserCards from '../vendor/laser/ui/cards.js';
 import * as laserCadence from '../vendor/laser/core/cadence.js';
 import * as laser from '../vendor/laser/tech/laser.js';
 import { exponent } from '../vendor/pv/core/learning.js';
-import { detailConfig, detailEdit, assertStandalonePayload } from './detail-model.js';
+import { detailConfig, detailEdit, assertStandalonePayload, launchMilestoneRows, launchYearTicks } from './detail-model.js';
 
 const SCENARIOS = ['conservative', 'base', 'aggressive', 'custom'];
 
@@ -83,7 +84,8 @@ function h(tag, attrs = {}, ...children) {
 
 function readValue(id, state, f) {
   if (f.key === 'first') return id === 'launch' ? state.cadence.firstYear : state.cadence.first;
-  if (f.key === 'growth') return state.cadence.growth * 100;
+  // Launch presets are S-curves, not constant growth: leave the growth box empty (editing it switches to Custom).
+  if (f.key === 'growth') return state.cadence.kind === 's-curve' ? null : state.cadence.growth * 100;
   if (f.pct) return state[f.key] * 100;
   return state[f.key];
 }
@@ -93,7 +95,8 @@ const clean = (v) => String(parseFloat(Number(v).toPrecision(6)));
 export function buildDetail(container, id, { theme, onEdit, getState }) {
   container.replaceChildren();
   container.className = `detail s-${id}`;
-  const refs = { id, inputs: [], log: id !== 'launch' };
+  // Log–log by default: Launch now spans up to 100,000 launches, which a linear axis squeezes into one corner.
+  const refs = { id, inputs: [], log: true };
   const message = h('p', { class: 'message', role: 'status', 'aria-live': 'polite' });
   refs.message = message;
 
@@ -213,7 +216,8 @@ export function updateDetail(refs, model, state) {
     if (document.activeElement === input) continue;
     let v = readValue(id, state, f);
     if (id === 'laser' && (f.key === 'c0' || f.key === 'q0')) v = model[f.key];
-    input.value = clean(v);
+    input.value = v === null ? '' : clean(v);
+    if (f.key === 'growth') input.placeholder = v === null ? 'S-curve preset' : '';
     input.removeAttribute('aria-invalid');
   }
   refs.redraw = () => drawDetail(refs, model, state);
@@ -232,14 +236,18 @@ function drawDetail(refs, model, state) {
       logScale: refs.log,
       target: { cost: t.value, perKg: t.displayValue, launch: t.q },
       bands,
-      calendar: { label: `Modeled calendar year (${LAUNCH_SCENARIOS[state.scenario]})`, ticks: launchYearTicks(model.qMax, model.cadence, state.startYear) },
+      calendar: { label: `Modeled calendar year (${LAUNCH_SCENARIOS[state.scenario]})`, ticks: launchYearTicks(model) },
     });
     refs.chartUnits.textContent = '· $M per launch left · $/kg right (100 t payload)';
     const finalCost = model.endOfRange.cost;
-    refs.strip.textContent = launchCards.milestoneStrip({ c1: state.c1, lr: state.lr, maxLaunches: model.qMax, finalCost, perKg: state.targetPerKg });
-    const rows = launchMilestones({ c1: state.c1, lr: state.lr, cadence: model.cadence, startYear: state.startYear, maxLaunches: model.qMax, targetPerKg: state.targetPerKg });
+    // Dashboard $/kg formatting ($87.50/kg) in the text this view writes; the vendored chart's own
+    // target label keeps Launch's formatter.
+    const perKgText = TECH_FMT.launch.cost;
+    refs.strip.textContent = launchCards.milestoneStrip({ c1: state.c1, lr: state.lr, maxLaunches: model.qMax, finalCost, perKg: state.targetPerKg })
+      .replace(formatCostPerKg(state.targetPerKg), perKgText(state.targetPerKg));
+    const rows = launchMilestoneRows(model, state.targetPerKg, { findTargetLaunch, targetLaunchCost, modeledDateLabel });
     refs.rows.replaceChildren(...rows.map((r) => h('tr', { class: r.isTarget ? 'calendar-target' : '' },
-      h(r.isTarget ? 'th' : 'td', { text: formatCostPerKg(r.perKg) }),
+      h(r.isTarget ? 'th' : 'td', { text: perKgText(r.perKg) }),
       h('td', { text: r.launch === null ? 'Not reached' : r.launch.toLocaleString('en-US') }),
       h('td', { text: r.date ? `${r.date}${r.beyondRange ? ' †' : ''}` : '—' }))));
     const card = launchCards.whenCard({ result: t.q === null ? { status: t.status } : { status: 'reached', launch: t.q }, perKg: state.targetPerKg, date: t.year === null ? null : t.label, datesOn: true });

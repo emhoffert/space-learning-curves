@@ -33,7 +33,7 @@ test('bands are ordered at every point and the median starts at index 100', () =
 test('Launch samples are whole launch numbers ending at maxLaunches', () => {
   const s = make('launch').samples();
   assert.ok(s.every((p) => Number.isInteger(p.q)));
-  assert.equal(s.at(-1).q, 1024);
+  assert.equal(s.at(-1).q, 50000); // Base through 2041
 });
 
 test('learning rate 0 makes the target unreachable without a year', () => {
@@ -82,7 +82,8 @@ test('laser starting point sets c0 and q0 together', () => {
 test('snapshot returns the Phase 2 fields for each technology', () => {
   const l = make('launch').snapshot(2030);
   for (const k of ['year', 'q', 'cost', 'index', 'scenario', 'uncertainty', 'costPerLaunchM', 'costPerKg', 'payloadKg', 'cumulativeLaunches']) assert.ok(k in l, `launch ${k}`);
-  near(l.cumulativeLaunches, make('launch').qAtYear(2030), 1e-9);
+  // Launches completed by the year, one less than the launch number qAtYear gives.
+  near(l.cumulativeLaunches, make('launch').qAtYear(2030) - 1, 1e-9);
   const p = make('pv').snapshot(2035);
   for (const k of ['costPerW', 'wPerKg', 'cumulativeMW']) assert.ok(k in p, `pv ${k}`);
   const z = make('laser').snapshot(2035);
@@ -104,7 +105,7 @@ test('payloadTonnes defaults to 100 and drives every launch $/kg consistently', 
   near(m.target.index, 15, 1e-12);
   assert.equal(m.target.q, findTargetLaunch(100, 0.217, 15).launch);
   assert.equal(m.target.year, m.yearAtQ(m.target.q));
-  assert.equal(m.probability.value, simulateUncertainty({ startingCost: 100, mean: 0.217, sd: 0.05, maxLaunches: 1024, targetCost: 15 }).probability);
+  assert.equal(m.probability.value, simulateUncertainty({ startingCost: 100, mean: 0.217, sd: 0.05, maxLaunches: m.qMax, targetCost: 15 }).probability);
   const s = m.snapshot(2031);
   assert.equal(s.payloadKg, 150000);
   near(s.costPerKg, (s.costPerLaunchM * 1e6) / 150000, 1e-9);

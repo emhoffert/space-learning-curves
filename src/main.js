@@ -6,6 +6,7 @@ import { buildDetail, updateDetail } from './ui/detail.js';
 import { attachTooltip } from './ui/tooltip.js';
 import { MODEL_DETAILS_HTML } from './ui/model-details.js';
 import { headlineText } from './ui/headline.js';
+import { horizonStatus } from './composite/series.js';
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
@@ -26,11 +27,15 @@ function renderChartArea() {
     if (Math.abs(models.pv.lr - models.laser.lr) < 0.0005) notes.push('Space PV and Laser have the same learning rate, so their curves coincide here; only their targets differ.');
   }
   $('composite-note').textContent = notes.join(' ');
-  const head = headlineText(models);
+  const head = headlineText(models, state.targetSet);
+  $('th-eyebrow').textContent = head.eyebrow;
   $('th-label').textContent = head.label;
   $('th-value').textContent = head.value;
-  $('th-sub').textContent = `${head.sub}. Component milestone, not a system-cost result.`;
-  svg.setAttribute('aria-label', `Normalized cost index (100 = starting cost) for launch, Space PV and laser versus ${state.view === 'calendar' ? 'calendar year' : 'doublings of cumulative experience'}. Targets: ${Object.values(models).map((m) => `${m.label} ${m.target.label}`).join('; ')}.`);
+  // The dates list is hidden on phones (each technology row shows its year); the note always shows.
+  $('th-sub').textContent = head.sub.replace(' Component milestone, not a system-cost result.', '');
+  // On phones the dates list is hidden, but which components miss 2041 always shows.
+  $('targets-headline').classList.toggle('incomplete', head.value === '');
+  svg.setAttribute('aria-label', `Normalized cost index (100 = starting cost) for launch, Space PV and laser versus ${state.view === 'calendar' ? 'calendar year' : 'doublings of cumulative experience'}. Targets: ${Object.values(models).map((m) => `${m.label} ${horizonStatus(m) === 'after-horizon' ? 'not by 2041' : m.target.label}`).join('; ')}.`);
 }
 
 function renderControls() {
@@ -40,9 +45,11 @@ function renderControls() {
   const scenario = globalScenario(state);
   for (const b of document.querySelectorAll('#scenario-seg button')) b.setAttribute('aria-pressed', String(b.dataset.scenario === scenario));
   $('scenario-mixed').hidden = ['conservative', 'base', 'aggressive'].includes(scenario);
-  const legend = document.querySelector('.legend');
-  legend.classList.toggle('has-focus', Boolean(state.focus));
-  for (const b of legend.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.focus === state.focus));
+  const names = { conservative: 'Conservative', base: 'Base', aggressive: 'Aggressive', mixed: 'Mixed', custom: 'Custom' };
+  const targetNames = { nearterm: 'Near-term', stretch: 'Stretch', custom: 'Custom' };
+  $('settings-summary').textContent = `${state.view === 'calendar' ? 'Calendar' : 'Doublings'} · ${names[scenario] ?? 'Custom'} · ${targetNames[state.targetSet]}`;
+  for (const b of document.querySelectorAll('.tech-seg button')) b.setAttribute('aria-pressed', String(b.dataset.focus === (state.focus ?? 'all')));
+  for (const b of document.querySelectorAll('#target-seg button')) b.setAttribute('aria-pressed', String(b.dataset.targetSet === state.targetSet));
 }
 
 const panelRefs = buildPanels($('panels'), {
@@ -86,9 +93,19 @@ export function renderAll() {
 $('view-calendar').addEventListener('click', () => store.set({ view: 'calendar' }));
 $('view-doublings').addEventListener('click', () => store.set({ view: 'doublings' }));
 for (const b of document.querySelectorAll('#scenario-seg button')) b.addEventListener('click', () => store.set({ scenario: b.dataset.scenario }));
-for (const b of document.querySelectorAll('.legend button')) {
-  b.addEventListener('click', () => store.set({ focus: store.get().focus === b.dataset.focus ? null : b.dataset.focus }));
+// All shows every technology; selecting the focused technology again also returns to All.
+for (const b of document.querySelectorAll('.tech-seg button')) {
+  b.addEventListener('click', () => {
+    const id = b.dataset.focus;
+    store.set({ focus: id === 'all' || store.get().focus === id ? null : id });
+  });
 }
+$('settings-toggle').addEventListener('click', () => {
+  const open = $('settings-toggle').getAttribute('aria-expanded') !== 'true';
+  $('settings-toggle').setAttribute('aria-expanded', String(open));
+  $('secondary-controls').classList.toggle('open', open);
+});
+for (const b of document.querySelectorAll('#target-seg button')) b.addEventListener('click', () => store.set({ targetSet: b.dataset.targetSet }));
 
 $('model-details-body').innerHTML = MODEL_DETAILS_HTML;
 store.subscribe(renderAll);

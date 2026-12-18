@@ -9,14 +9,24 @@ import { logTicks } from '../vendor/pv/core/scale.js';
 
 const xOf = (p, view) => (view === 'calendar' ? p.year : p.d);
 
-// Calendar axes stop at the year the modeled-date labels stop (they read "after 2100" beyond it),
-// so a very slow custom cadence cannot stretch the axis over centuries.
-export const CALENDAR_CAP = 2100;
+// The shared calendar horizon: the chart ends on Jan 1 2041 in every scenario. Technologies whose own
+// production scenario runs longer (Space PV and Laser under Conservative) are cut at the edge, and
+// a target crossed after it is not a milestone (horizonStatus below).
+export const HORIZON_YEAR = 2041;
+
+// 'reached' (crossed by 2041 within the technology's range), 'after-horizon' (crossed later on the
+// technology's own production scenario: an extrapolation past the shared calendar), or 'unreached'
+// (unreachable, or not within the technology's modeled range).
+export function horizonStatus(model) {
+  const t = model.target;
+  if (t.year === null || t.beyondRange) return 'unreached';
+  return t.year <= HORIZON_YEAR + 1e-9 ? 'reached' : 'after-horizon';
+}
 
 export function xDomain(models, view) {
   if (view === 'calendar') {
     const end = Math.ceil(Math.max(...models.map((m) => m.endOfRange.year)) - 1e-9);
-    return [Math.floor(Math.min(...models.map((m) => m.startYear))), Math.min(end, CALENDAR_CAP)];
+    return [Math.floor(Math.min(...models.map((m) => m.startYear))), Math.min(end, HORIZON_YEAR)];
   }
   return [0, Math.ceil(Math.max(...models.map((m) => m.doublingsAtQ(m.qMax))) - 1e-9)];
 }
@@ -30,7 +40,7 @@ export function yDomain(models, view = 'doublings', xMax = Infinity) {
     const t = targetPoint(m, view, xMax);
     return Math.min(s.bands.p5.at(-1).index, s.end.index, t && t.inRange ? t.index : Infinity);
   });
-  return [Math.min(...lows) * 0.8, 115];
+  return [Math.min(...lows) * 0.9, 112];
 }
 
 // Index ticks from 100 down to `min`: 1-2-5 per decade, or one per decade when that is too many.
@@ -65,13 +75,13 @@ export function seriesFor(model, view, xMax = Infinity) {
 }
 
 // A target at or above the starting cost is met at the start: its marker sits on the curve's first
-// point (index 100), not above the plot.
+// point (index 100), not above the plot. Only targets reached by 2041 are in range (drawn), in both views.
 export function targetPoint(model, view, xMax = Infinity) {
   const t = model.target;
   if (t.year === null) return null;
   const x = view === 'calendar' ? t.year : t.d;
   const index = t.status === 'start' ? 100 : t.index;
-  return { id: model.id, x, year: t.year, index, label: t.label, inRange: !t.beyondRange && x <= xMax };
+  return { id: model.id, x, year: t.year, index, label: t.label, inRange: horizonStatus(model) === 'reached' && x <= xMax };
 }
 
 // Groups target points whose calendar year matches or whose pixel positions are closer than
@@ -94,10 +104,11 @@ export function groupTargets(points, xToPx, minGapPx, { byYear = true } = {}) {
   });
 }
 
-// The latest of the three target-crossing dates, or null unless every target is crossed.
+// The latest of the three target-crossing dates, or null unless every target is reached by 2041
+// within its technology's modeled range.
 // This is a component milestone, not a system-cost result.
 export function allTargetsReached(models) {
-  if (models.some((m) => m.target.year === null)) return null;
+  if (models.some((m) => horizonStatus(m) !== 'reached')) return null;
   const year = Math.max(...models.map((m) => m.target.year));
   return { year, label: modeledDateLabel(year) };
 }

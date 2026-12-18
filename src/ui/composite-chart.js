@@ -18,7 +18,7 @@ function el(name, attrs = {}, text) {
 const fmtIndex = (v) => (v >= 1 ? String(Math.round(v * 10) / 10) : String(parseFloat(v.toPrecision(3))));
 
 export function chartSize(width, compact) {
-  return compact ? Math.round(Math.min(420, Math.max(300, width * 0.92))) : Math.round(Math.min(480, Math.max(340, width * 0.36)));
+  return compact ? Math.round(Math.min(380, Math.max(280, width * 0.84))) : Math.round(Math.min(440, Math.max(320, width * 0.3)));
 }
 
 // Marker path centred on (x, y), size r.
@@ -170,11 +170,12 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
   // Target flags (desktop): one per group, hanging from the top of the plot.
   if (!compact) {
     const flags = el('g', { class: 'flags' });
-    const lineH = 17;
+    const lineH = 18;
     const specs = groups.map((g) => {
       const lines = g.members.map((t) => {
         const mod = models[t.id];
-        const text = `${mod.label} ${TECH_FMT[t.id].cost(mod.target.displayValue)} · ${calendar ? mod.target.label : `${t.x.toFixed(1)} doublings`}`;
+        const when = mod.target.status === 'start' ? 'met at start' : calendar ? mod.target.label : `${t.x.toFixed(1)} doublings`;
+        const text = `${mod.label} · ${TECH_FMT[t.id].cost(mod.target.displayValue)} · ${when}`;
         return { id: t.id, text, width: measure(svg, text, 'flag-label') };
       });
       return { x: xs(g.x1), width: Math.max(...lines.map((l) => l.width)), height: lines.length * lineH, lines, x0: xs(g.x0) };
@@ -185,7 +186,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
       const p = placed[i];
       const tx = p.anchor === 'start' ? p.left : p.left + s.width;
       const top = plotTop + 14 + p.row * rowH;
-      flags.append(el('rect', { class: 'flag-bg', x: p.left - 3, y: top - 13, width: s.width + 6, height: s.height + 2, rx: 2 }));
+      flags.append(el('rect', { class: 'flag-bg', x: p.left - 3, y: top - 14, width: s.width + 6, height: s.height + 2, rx: 2 }));
       s.lines.forEach((l, k) => {
         flags.append(el('text', {
           class: `flag-label s-${l.id}${focus && focus !== l.id ? ' dim' : ''}`,

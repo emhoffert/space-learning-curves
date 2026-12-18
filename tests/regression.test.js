@@ -7,8 +7,27 @@ import { formatCostPerKg } from '../src/vendor/launch/format.js';
 import { fmt as pvFmt } from '../src/vendor/pv/tech/pv.js';
 import { fmt as laserFmt } from '../src/vendor/laser/tech/laser.js';
 
+import { CADENCE_PRESETS } from '../src/vendor/launch/cadence.js';
+import { simulateUncertainty } from '../src/vendor/launch/montecarlo.js';
+import { generateCurve } from '../src/vendor/launch/model.js';
+
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} vs ${b}`);
-const launch = () => createLaunchModel(defaultState('launch'));
+// The standalone Launch inputs: its constant-growth Base cadence and 1,024 launches shown. The dashboard
+// default extends Launch through 2041 instead (tests/launch-extended.test.js).
+const STANDALONE_LAUNCH = { ...defaultState('launch'), scenario: 'custom', cadence: { ...CADENCE_PRESETS.base }, maxLaunches: 1024 };
+const launch = () => createLaunchModel(STANDALONE_LAUNCH);
+
+test('sampled Launch bands and probability equal the vendored Monte Carlo at the standalone inputs', () => {
+  const m = launch();
+  const v = simulateUncertainty({ startingCost: 100, mean: 0.217, sd: 0.05, maxLaunches: 1024, targetCost: 10 });
+  assert.equal(m.probability.value, v.probability);
+  for (const k of ['p5', 'p25', 'p50', 'p75', 'p95']) {
+    for (const p of m.bands()[k]) assert.equal(p.cost, v.bands[k][p.q - 1].cost, `${k} at launch ${p.q}`);
+  }
+  const curve = generateCurve(100, 0.217, 1024);
+  for (const p of m.samples()) assert.equal(p.cost, curve[p.q - 1].cost);
+  assert.ok(m.samples().some((p) => p.q === 1024) && m.samples().some((p) => p.q === 512));
+});
 const pv = () => createPvModel(defaultState('pv'));
 const laser = (patch = {}) => createLaserModel({ ...defaultState('laser'), ...patch });
 

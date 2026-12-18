@@ -3,10 +3,12 @@
 // working while they are dragged.
 import { TECH_IDS } from '../adapters/index.js';
 import { TECH_FMT, SHAPES } from './format.js';
+import { horizonStatus } from '../composite/series.js';
 
 const pct = (lr) => `${(lr * 100).toFixed(1)}%`;
-// Whole year, or "after 2100" past the modeled-date cutoff (as the date labels read).
-const endYear = (y) => (y >= 2101 ? 'after 2100' : String(Math.floor(y)));
+// "by YYYY", or "after 2100" past the modeled-date cutoff (as the date labels read).
+// The range ends before Jan 1 of the next year boundary: "by 2041" for a last point in late 2040.
+const endYear = (y) => (y >= 2101 ? 'after 2100' : `by ${Math.ceil(y - 1e-9)}`);
 
 export function panelText(model) {
   const f = TECH_FMT[model.id];
@@ -16,13 +18,21 @@ export function panelText(model) {
   else if (t.status === 'beyond-limit') targetNote = `not reached within ${f.q(model.id === 'launch' ? 1e6 : 1e9)}`;
   else if (t.status === 'start') targetNote = 'met at start';
   else targetNote = `at ${f.q(t.q)}${t.beyondRange ? ', beyond displayed range' : ''}`;
+  // Crossings after the 2041 horizon are not ordinary target years.
+  let targetYear = t.label;
+  if (horizonStatus(model) === 'after-horizon') {
+    targetYear = 'not by 2041';
+    targetNote = `projected ${t.label} (after 2041, extrapolated)`;
+  } else if (t.year !== null && t.year > 2041) {
+    targetYear = 'not by 2041';
+  }
   const chance = t.status === 'start' ? '100%' : f.probability(model.probability.value);
   return {
     lr: pct(model.lr),
     endOfRange: `End of range: ${f.cost(model.endOfRange.displayCost)} (${endYear(model.endOfRange.year)})`,
     from: `from ${f.cost(model.displayC0)}`,
     target: `Target ${f.cost(t.displayValue)}`,
-    targetYear: t.label,
+    targetYear,
     targetNote,
     probability: `${chance} chance by ${f.q(model.qMax)}`,
   };

@@ -8,17 +8,20 @@ const models = (patches = {}) => TECH_IDS.map((id) => createModel(id, { ...defau
 
 test('x-domain spans all three technologies in each view', () => {
   assert.deepEqual(xDomain(models(), 'calendar'), [2027, 2041]);
-  assert.deepEqual(xDomain(models(), 'doublings'), [0, 10]);
+  // Launch now runs to launch 50,000 (Base, through 2041): log2(50,000) ≈ 15.6 doublings.
+  assert.deepEqual(xDomain(models(), 'doublings'), [0, 16]);
 });
 
 test('each curve and band stops at its own experience endpoint', () => {
   const [l, p] = models();
   const s = seriesFor(l, 'calendar');
-  near(s.median.at(-1).x, 2034.1228, 1e-4);
-  near(s.end.x, 2034.1228, 1e-4);
-  for (const k of ['p5', 'p25', 'p75', 'p95']) near(s.bands[k].at(-1).x, 2034.1228, 1e-4, k);
+  // Launch is extended through 2041: its last launch (50,000 at Base) falls just before 2041.0.
+  assert.ok(s.end.x > 2040.99 && s.end.x <= 2041, String(s.end.x));
+  assert.equal(s.median.at(-1).x, s.end.x);
+  for (const k of ['p5', 'p25', 'p75', 'p95']) assert.equal(s.bands[k].at(-1).x, s.end.x, k);
+  assert.equal(s.clipped, false);
   near(seriesFor(p, 'calendar').end.x, 2040.9212, 1e-4);
-  assert.equal(seriesFor(l, 'doublings').end.x, 10);
+  near(seriesFor(l, 'doublings').end.x, Math.log2(50000), 1e-12);
   assert.equal(s.median[0].index, 100);
 });
 
@@ -27,7 +30,7 @@ test('target points sit at the modeled year or doublings', () => {
   const t = targetPoint(z, 'doublings');
   near(t.x, 8.0296, 1e-4);
   near(t.index, 16.667, 1e-3);
-  assert.equal(targetPoint(l, 'calendar').label, 'late 2032');
+  assert.equal(targetPoint(l, 'calendar').label, 'mid 2030'); // $100/kg at launch 682 on the extended Base cadence
   assert.equal(targetPoint(l, 'calendar').inRange, true);
 });
 
@@ -79,14 +82,14 @@ test('index ticks and y-domain', () => {
   assert.ok(lo > 0 && lo < 8.662 && hi >= 100);
 });
 
-test('review C1: a very slow custom cadence caps the calendar at 2100 and clips curves there', () => {
+test('review C1: a very slow custom cadence stays within the 2041 horizon and clips curves there', () => {
   const ms = models({ pv: { scenario: 'custom', cadence: { first: 1, growth: 0 } }, laser: { scenario: 'custom', cadence: { first: 0.001, growth: 0 } } });
   const [, x1] = xDomain(ms, 'calendar');
-  assert.equal(x1, 2100);
+  assert.equal(x1, 2041);
   const s = seriesFor(ms[1], 'calendar', x1);
-  assert.ok(s.median.every((p) => p.x <= 2100 + 1e-9));
-  for (const k of ['p5', 'p25', 'p75', 'p95']) assert.ok(s.bands[k].every((p) => p.x <= 2100 + 1e-9), k);
-  near(s.median.at(-1).x, 2100, 1e-9);
+  assert.ok(s.median.every((p) => p.x <= 2041 + 1e-9));
+  for (const k of ['p5', 'p25', 'p75', 'p95']) assert.ok(s.bands[k].every((p) => p.x <= 2041 + 1e-9), k);
+  near(s.median.at(-1).x, 2041, 1e-9);
   assert.equal(s.clipped, true);
   assert.equal(seriesFor(ms[0], 'calendar', x1).clipped, false);
   assert.equal(targetPoint(ms[1], 'calendar', x1).inRange, false);
@@ -119,4 +122,8 @@ test('review (release): the calendar y-domain ignores curve and target beyond th
   const [base] = yDomain(models(), 'calendar', 2041);
   assert.ok(lo >= base * 0.999, `${lo} vs ${base}`);
   assert.ok(yDomain(ms, 'doublings')[0] < 0.1, 'doublings view still shows the full range');
+});
+
+test('refinement: the combined milestone needs every target crossed inside its modeled range', () => {
+  assert.equal(allTargetsReached(models({ pv: { target: 0.5 } })), null);
 });
