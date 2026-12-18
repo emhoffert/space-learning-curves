@@ -6,6 +6,7 @@ import { buildDetail, updateDetail } from './ui/detail.js';
 import { attachTooltip } from './ui/tooltip.js';
 import { MODEL_DETAILS_HTML } from './ui/model-details.js';
 import { headlineText } from './ui/headline.js';
+import { horizonStatus } from './composite/series.js';
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
@@ -32,7 +33,9 @@ function renderChartArea() {
   $('th-value').textContent = head.value;
   // The dates list is hidden on phones (each technology row shows its year); the note always shows.
   $('th-sub').textContent = head.sub.replace(' Component milestone, not a system-cost result.', '');
-  svg.setAttribute('aria-label', `Normalized cost index (100 = starting cost) for launch, Space PV and laser versus ${state.view === 'calendar' ? 'calendar year' : 'doublings of cumulative experience'}. Targets: ${Object.values(models).map((m) => `${m.label} ${m.target.label}`).join('; ')}.`);
+  // On phones the dates list is hidden, but which components miss 2041 always shows.
+  $('targets-headline').classList.toggle('incomplete', head.value === '');
+  svg.setAttribute('aria-label', `Normalized cost index (100 = starting cost) for launch, Space PV and laser versus ${state.view === 'calendar' ? 'calendar year' : 'doublings of cumulative experience'}. Targets: ${Object.values(models).map((m) => `${m.label} ${horizonStatus(m) === 'after-horizon' ? 'not by 2041' : m.target.label}`).join('; ')}.`);
 }
 
 function renderControls() {

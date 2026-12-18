@@ -25,9 +25,9 @@ test('each scenario ends at its 2041 cumulative total, just before 2041.0', () =
 test('the shared calendar axis stays 2027–2041 in every scenario', () => {
   for (const s of ['conservative', 'base', 'aggressive']) {
     const ms = TECH_IDS.map((id) => createModel(id, { ...defaultState(id), scenario: s }));
-    // Space PV and Laser keep their own ranges; Conservative PV/Laser run past 2041 and set the axis there.
+    // Space PV and Laser keep their own ranges; under Conservative they run past 2041 and are cut at the shared horizon.
     const [, x1] = xDomain(ms, 'calendar');
-    if (s !== 'conservative') assert.equal(x1, 2041, s);
+    assert.equal(x1, 2041, s);
     assert.ok(ms[0].endOfRange.year <= 2041, `${s} launch`);
   }
 });

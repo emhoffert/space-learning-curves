@@ -1,6 +1,6 @@
 // Compact milestone headline for the selected target configuration: the latest of the three
 // component target years. A component milestone, not a system-cost result.
-import { allTargetsReached } from '../composite/series.js';
+import { allTargetsReached, horizonStatus } from '../composite/series.js';
 
 const NAMES = { nearterm: 'near-term', stretch: 'stretch', custom: 'custom' };
 const EYEBROWS = { nearterm: 'Near-term component milestone', stretch: 'Stretch component milestone', custom: 'Custom component milestone' };
@@ -18,12 +18,17 @@ export function headlineText(models, targetSet) {
       : `Latest of the Launch, Space PV and Laser ${name} target dates`;
     return { eyebrow, label: `All ${name} component targets reached`, value: all.label, sub: `${lead} (${dates(list)}). ${NOTE}` };
   }
-  const outside = list.filter((m) => m.target.year === null || m.target.beyondRange);
-  const inside = list.filter((m) => !outside.includes(m));
+  // Not all reached by 2041: name the components. A crossing after 2041 on the technology's own
+  // production scenario is shown only here, labelled as an extrapolation past the shared horizon.
+  const missing = list.filter((m) => horizonStatus(m) !== 'reached');
+  const reached = list.filter((m) => !missing.includes(m));
+  const why = (m) => (horizonStatus(m) === 'after-horizon'
+    ? `${m.label} (projected ${m.target.label}, after the 2041 horizon; extrapolated)`
+    : `${m.label} (not within its modeled range)`);
   return {
     eyebrow,
-    label: 'Not all selected component targets are reached within the modeled range.',
+    label: 'Not all selected component targets are reached by 2041.',
     value: '',
-    sub: `Outside the modeled range: ${outside.map((m) => m.label).join(', ')}.${inside.length ? ` ${dates(inside)}.` : ''} ${NOTE}`,
+    sub: `Not reached by 2041: ${missing.map(why).join(', ')}.${reached.length ? ` Reached: ${dates(reached)}.` : ''} ${NOTE}`,
   };
 }

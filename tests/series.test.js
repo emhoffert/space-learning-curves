@@ -82,14 +82,14 @@ test('index ticks and y-domain', () => {
   assert.ok(lo > 0 && lo < 8.662 && hi >= 100);
 });
 
-test('review C1: a very slow custom cadence caps the calendar at 2100 and clips curves there', () => {
+test('review C1: a very slow custom cadence stays within the 2041 horizon and clips curves there', () => {
   const ms = models({ pv: { scenario: 'custom', cadence: { first: 1, growth: 0 } }, laser: { scenario: 'custom', cadence: { first: 0.001, growth: 0 } } });
   const [, x1] = xDomain(ms, 'calendar');
-  assert.equal(x1, 2100);
+  assert.equal(x1, 2041);
   const s = seriesFor(ms[1], 'calendar', x1);
-  assert.ok(s.median.every((p) => p.x <= 2100 + 1e-9));
-  for (const k of ['p5', 'p25', 'p75', 'p95']) assert.ok(s.bands[k].every((p) => p.x <= 2100 + 1e-9), k);
-  near(s.median.at(-1).x, 2100, 1e-9);
+  assert.ok(s.median.every((p) => p.x <= 2041 + 1e-9));
+  for (const k of ['p5', 'p25', 'p75', 'p95']) assert.ok(s.bands[k].every((p) => p.x <= 2041 + 1e-9), k);
+  near(s.median.at(-1).x, 2041, 1e-9);
   assert.equal(s.clipped, true);
   assert.equal(seriesFor(ms[0], 'calendar', x1).clipped, false);
   assert.equal(targetPoint(ms[1], 'calendar', x1).inRange, false);

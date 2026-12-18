@@ -2,13 +2,23 @@
 // technology's index and its actual cost in its own units. Pure text builder plus DOM wiring.
 import { modeledDateLabel } from '../vendor/pv/core/cadence.js';
 import { TECH_FMT } from './format.js';
+import { horizonStatus } from '../composite/series.js';
+
+// Target timing for the tooltip: a crossing after 2041 is shown as projected, not as a target year.
+function targetWhen(m) {
+  if (m.target.status === 'start') return 'met at start';
+  const status = horizonStatus(m);
+  if (status === 'after-horizon') return `not by 2041 (projected ${m.target.label})`;
+  if (status === 'unreached' && m.target.year !== null) return 'not within its modeled range';
+  return m.target.label;
+}
 
 const fmtIndex = (v) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
 
 export function tooltipRows(models, view, x) {
   const rows = Object.values(models).map((m) => {
     const f = TECH_FMT[m.id];
-    const target = `Target ${f.cost(m.target.displayValue)} · ${m.target.status === 'start' ? 'met at start' : m.target.label}`;
+    const target = `Target ${f.cost(m.target.displayValue)} · ${targetWhen(m)}`;
     return { ...row(m, f), target };
   });
   return { head: view === 'calendar' ? modeledDateLabel(x) : `${x.toFixed(1)} doublings`, rows };

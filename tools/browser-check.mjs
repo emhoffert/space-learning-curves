@@ -127,6 +127,37 @@ try {
         await b.evaluate("document.querySelector('[data-target-set=nearterm]').click()");
         return p;
       });
+      await step('scenarios', null, async () => {
+        // Scenario horizon: the chart stays 2027–2041; a crossing after 2041 is not a milestone.
+        const p = [];
+        const read = "({ label: document.getElementById('th-label').textContent, value: document.getElementById('th-value').textContent, sub: document.getElementById('th-sub').textContent, markers: document.querySelectorAll('#composite .target-marker').length, bands: document.querySelectorAll('#composite .milestone-band').length, guide: document.querySelectorAll('#composite .all-targets').length, lastYear: [...document.querySelectorAll('#composite .year-label')].at(-1)?.textContent })";
+        const set = async (scenario, targets) => {
+          await b.evaluate(`document.querySelector('[data-scenario=${scenario}]').click(); document.querySelector('[data-target-set=${targets}]').click()`);
+          await sleep(300);
+          return b.evaluate(read);
+        };
+        let s = await set('conservative', 'stretch');
+        if (w > 600) await b.shot(`${tag}-conservative-stretch`, false);
+        if (s.label !== 'Not all selected component targets are reached by 2041.') p.push(`conservative stretch headline: ${s.label}`);
+        if (s.value !== '') p.push(`conservative stretch shows a date: ${s.value}`);
+        if (!s.sub.includes('Not reached by 2041: Laser (projected late 2046, after the 2041 horizon; extrapolated)')) p.push(`conservative stretch detail: ${s.sub}`);
+        if (!(await b.evaluate("getComputedStyle(document.getElementById('th-sub')).display !== 'none'"))) p.push('unreached components are not visible in the headline');
+        if (s.markers !== 2 || s.bands !== 0 || s.guide !== 0) p.push(`conservative stretch markers ${s.markers}, bands ${s.bands}, guide ${s.guide}`);
+        if (s.lastYear !== '2041') p.push(`conservative axis ends ${s.lastYear}`);
+        const laserRow = await b.evaluate("document.querySelector('.tech-panel[data-tech=laser]').innerText");
+        if (!laserRow.includes('not by 2041')) p.push('conservative stretch: Laser panel/row does not say "not by 2041"');
+        s = await set('conservative', 'nearterm');
+        if (s.value !== 'mid 2037' || s.markers !== 3 || s.lastYear !== '2041') p.push(`conservative near-term ${JSON.stringify(s)}`);
+        s = await set('aggressive', 'nearterm');
+        if (s.value !== 'early 2030' || s.markers !== 3) p.push(`aggressive near-term ${s.value}, ${s.markers} markers`);
+        s = await set('aggressive', 'stretch');
+        if (s.value !== 'early 2034' || s.markers !== 3) p.push(`aggressive stretch ${s.value}, ${s.markers} markers`);
+        s = await set('base', 'stretch');
+        if (s.value !== 'mid 2035' || s.markers !== 3 || s.bands !== 1) p.push(`base stretch ${s.value}, ${s.markers} markers, ${s.bands} bands`);
+        s = await set('base', 'nearterm');
+        if (s.value !== 'mid 2030' || s.markers !== 3 || s.bands !== 1) p.push(`base near-term ${s.value}, ${s.markers} markers, ${s.bands} bands`);
+        return p;
+      });
       await step('pv-focus', "document.querySelector('[data-focus=pv]').click()", async () => {
         const p = [];
         const right = await b.evaluate("document.querySelectorAll('#composite .right-axis').length");

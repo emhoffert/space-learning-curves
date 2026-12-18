@@ -222,6 +222,7 @@ main.integrated {
   .secondary-controls.open { display: flex; }
   .secondary-controls .ctl-group { width: 100%; }
   .targets-headline .th-sub { display: none; }
+  .targets-headline.incomplete .th-sub { display: block; }
   .targets-headline { padding: 6px 10px; }
 }
 .targets-headline .th-note { flex-basis: 100%; color: var(--muted); font-size: 0.8rem; }
