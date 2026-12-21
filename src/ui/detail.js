@@ -67,6 +67,9 @@ const FIELDS = {
 
 const NAMES = { launch: 'Launch', pv: 'Space PV', laser: 'Laser' };
 
+// Shown under "Open full simulator": the dashboard's range runs to at least Jan 1 2041.
+export const RANGE_NOTE = 'This dashboard runs each range to at least January 1, 2041; the full simulator uses its own default range, so end-of-range values can differ.';
+
 const MODEL_NOTES = {
   launch: 'Wright\'s Model over launch count: cost of launch n = C₁ × n^b, b = log₂(1 − learning rate). An empirical relationship between cumulative production and cost, not a physical law. Costs are modeled marginal costs to low Earth orbit, not commercial prices or delivery costs to other orbits. $/kg uses the standalone 100 t payload assumption (fixed here; a configurable payload comes with the next Launch simulator update). The production rate (launch cadence) moves only the calendar dates, never the cost curve. All values are illustrative.',
   pv: 'Wright\'s Model over cumulative production: C(Q) = C₀ × (Q/Q₀)^b. An empirical relationship between cumulative production and cost, not a physical law. Recurring manufacturing cost, excluding R&D and other sunk costs. $7/W at 200 MW and 250 W/kg are editable scenario assumptions, not measured totals. The production rate moves only the calendar dates.',
@@ -212,6 +215,7 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   refs.link = link;
   container.append(
     h('div', { class: 'detail-head' }, h('h2', { text: `${NAMES[id]}: detailed learning analysis` }), link),
+    h('p', { class: 'small muted range-diff', text: RANGE_NOTE }),
     h('div', { class: 'detail-grid' }, core, chartPanel, deeper));
   return refs;
 }
@@ -302,7 +306,8 @@ function drawDetail(refs, model, state) {
   const toQ = (pts) => pts.map((p) => ({ q: p.q, cost: p.cost }));
   const bands = { p5: toQ(b.p5), p25: toQ(b.p25), p50: toQ(b.p50), p75: toQ(b.p75), p95: toQ(b.p95) };
   const { q0, qMax, c0 } = model;
-  const doublings = Math.round(Math.log2(qMax / q0));
+  // Whole doublings inside the range only (the dashboard range can end between doublings).
+  const doublings = Math.floor(Math.log2(qMax / q0) + 1e-9);
   // Options built as in the sibling's own main.js.
   chart.renderChart(refs.svg, bands.p50, {
     logScale: refs.log,

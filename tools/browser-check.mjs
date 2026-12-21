@@ -131,7 +131,8 @@ try {
           }));
         })()`);
         const close = (a, b2, tol = 0.05) => Math.abs(a - b2) <= tol;
-        const expect = { launch: [2027, 2041], pv: [2027, 2040.92], laser: [2028, 2040.19] };
+        // Space PV and Laser ranges are extended to reach 2041 (v1.2.0).
+        const expect = { launch: [2027, 2041], pv: [2027, 2041], laser: [2028, 2041] };
         for (const [id, [s0, e0]] of Object.entries(expect)) {
           const g = geo[id];
           if (!close(g.start, s0) || !close(g.end, e0)) p.push(`${id} curve ${g.start.toFixed(2)}–${g.end.toFixed(2)} (want ${s0}–${e0})`);
@@ -188,6 +189,10 @@ try {
         if (s.value !== 'mid 2037' || s.markers !== 3 || s.lastYear !== '2041') p.push(`conservative near-term ${JSON.stringify(s)}`);
         s = await set('aggressive', 'nearterm');
         if (s.value !== 'early 2030' || s.markers !== 3) p.push(`aggressive near-term ${s.value}, ${s.markers} markers`);
+        // High: every curve now reaches the 2041 edge (Space PV and Laser ranges extended).
+        const edge = await b.evaluate("(() => { const svg = document.getElementById('composite'); const x41 = +[...svg.querySelectorAll('.year-label')].at(-1).getAttribute('x'); return [...svg.querySelectorAll('.series')].map((g) => [g.dataset.tech, x41 - Math.max(...[...g.querySelector('.median').getAttribute('d').matchAll(/[ML]([0-9.]+),/g)].map((m) => +m[1]))]); })()");
+        for (const [id, gap] of edge) if (gap > 2) p.push(`High: ${id} curve ends ${gap.toFixed(0)}px before 2041`);
+        if (w > 600) await b.shot(`${tag}-high`, false);
         s = await set('aggressive', 'stretch');
         if (s.value !== 'early 2034' || s.markers !== 3) p.push(`aggressive stretch ${s.value}, ${s.markers} markers`);
         s = await set('base', 'stretch');
@@ -218,6 +223,10 @@ try {
         const href = await b.evaluate("document.querySelector('#detail .detail-head a').href");
         const want = LINKS.laser + (theme === 'ssl' ? '?theme=ssl' : '');
         if (href !== want) p.push(`simulator link ${href}`);
+        const diff = await b.evaluate("document.querySelector('#detail .range-diff')?.textContent ?? ''");
+        if (!diff.startsWith('This dashboard runs each range to at least January 1, 2041')) p.push(`range note under the simulator link: "${diff}"`);
+        const laserPanel = await b.evaluate("document.querySelector('.tech-panel[data-tech=laser] .stats').innerText");
+        if (!laserPanel.includes('$2.85/W optical (by 2041)') || !laserPanel.includes('by 1.5 GW')) p.push(`Laser panel at Medium: ${laserPanel.replace(/\\n/g, ' | ')}`);
         const open = await b.evaluate("document.querySelectorAll('#detail .detail-grid').length");
         if (open !== 1) p.push(`${open} expanded details`);
         // Target value and production scenario are editable in the expanded controls and drive the composite.

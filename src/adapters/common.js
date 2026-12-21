@@ -2,6 +2,10 @@
 
 export const UNREACHED_LABEL = 'not reached';
 
+// The shared calendar horizon (Jan 1 2041): Launch's cadence totals and the minimum Space PV / Laser
+// experience range both run to it. src/composite/series.js re-exports it.
+export const HORIZON_YEAR = 2041;
+
 // Cost percentile -> learning-rate rank, as in the vendored Monte Carlo (nearest rank; cost falls as
 // the learning rate rises, so the p-th cost percentile uses the (1 - p) learning-rate rank).
 export function rateAtCostPercentile(sortedRates, p) {

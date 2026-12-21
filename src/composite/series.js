@@ -12,7 +12,8 @@ const xOf = (p, view) => (view === 'calendar' ? p.year : p.d);
 // The shared calendar horizon: the chart ends on Jan 1 2041 in every scenario. Technologies whose own
 // production scenario runs longer (Space PV and Laser under Conservative) are cut at the edge, and
 // a target crossed after it is not a milestone (horizonStatus below).
-export const HORIZON_YEAR = 2041;
+import { HORIZON_YEAR } from '../adapters/common.js';
+export { HORIZON_YEAR };
 
 // 'reached' (crossed by 2041 within the technology's range), 'after-horizon' (crossed later on the
 // technology's own production scenario: an extrapolation past the shared calendar), or 'unreached'

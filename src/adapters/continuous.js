@@ -2,7 +2,7 @@
 // vendored core: C(Q) = C0 (Q / Q0)^b, Q in MW, cost in $/W. Each tech passes its own vendored
 // core modules and tech configuration so the calls match its standalone main.js exactly.
 
-import { decorate, lazy, rateAtCostPercentile, targetInfo } from './common.js';
+import { decorate, lazy, rateAtCostPercentile, targetInfo, HORIZON_YEAR } from './common.js';
 
 export function createContinuousModel({ id, label, units, core, tech, state, c0, q0, extra }) {
   const { costAt, solveTarget, sampleQs } = core.learning;
@@ -10,7 +10,13 @@ export function createContinuousModel({ id, label, units, core, tech, state, c0,
   const { simulateUncertainty, sampleLearningRates } = core.montecarlo;
   const { lr, sd, target, startYear, scenario, doublings } = state;
   const cadence = scenario === 'custom' ? state.cadence : tech.PRESETS[scenario];
-  const qMax = tech.qMax(q0, doublings);
+  // The dashboard extends the experience range to at least Jan 1 2041 at the production rate, so
+  // every curve reaches the shared horizon; it never shortens the standalone range (10 doublings).
+  // horizonRange: false keeps the standalone range exactly (parity tests).
+  const standaloneMax = tech.qMax(q0, doublings);
+  const qMax = state.horizonRange === false
+    ? standaloneMax
+    : Math.max(standaloneMax, cumulativeAt(Math.max(0, HORIZON_YEAR - startYear), cadence, q0));
   const model = { c0, q0, lr };
 
   const m = {

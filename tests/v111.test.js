@@ -26,12 +26,12 @@ test('info text uses the approved wording', () => {
   assert.match(INFO.likely, /conditional on the assumed learning-rate uncertainty\.$/);
 });
 
-test('calendar note: January 1 ticks, Laser starts in 2028, PV and Laser ranges end before 2041 at Medium', () => {
+test('calendar note: January 1 ticks, Laser starts in 2028, every range reaches 2041 at Medium', () => {
   const models = createStore().models();
   const note = chartNote(models, 'calendar', xDomain(Object.values(models), 'calendar'));
   assert.match(note, /from the start of 2027 to the start of 2041/);
   assert.match(note, /Laser starts in 2028, its first modeled production year/);
-  assert.match(note, /Modeled ranges end at Space PV's late 2040 \(205 GW\) and Laser's early 2040 \(1\.02 GW\); those curves stop there/);
+  assert.doesNotMatch(note, /Modeled ranges end/, 'every range reaches 2041 at Medium');
   assert.doesNotMatch(note, /Launch's/);
 });
 
