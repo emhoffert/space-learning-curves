@@ -17,12 +17,12 @@ test('Launch compact panel text at defaults (extended through 2041, Base: 50,000
   });
 });
 
-test('Space PV and Laser probabilities use their standalone wording', () => {
-  assert.equal(panelText(make('pv')).probability, '68% chance by 205 GW');
-  assert.equal(panelText(make('pv')).endOfRange, 'End of range: $0.752/W (by 2041)');
+test('Space PV and Laser probabilities use their standalone wording (range extended to 2041)', () => {
+  assert.equal(panelText(make('pv')).probability, '68% chance by 211 GW');
+  assert.equal(panelText(make('pv')).endOfRange, 'End of range: $0.745/W (by 2041)');
   const z = panelText(make('laser'));
-  assert.equal(z.probability, '76% chance by 1.02 GW');
-  assert.equal(z.endOfRange, 'End of range: $3.22/W optical (by 2041)');
+  assert.equal(z.probability, '81% chance by 1.5 GW');
+  assert.equal(z.endOfRange, 'End of range: $2.85/W optical (by 2041)');
   assert.equal(z.target, 'Cost threshold $5/W optical');
   assert.equal(z.targetYear, 'early 2037');
 });
@@ -32,7 +32,7 @@ test('edge statuses read plainly', () => {
   assert.equal(panelText(make('pv', { lr: 0 })).targetNote, 'cost never falls at 0%');
   const start = panelText(make('laser', { target: 40 }));
   assert.equal(start.targetNote, 'met at start');
-  assert.equal(start.probability, '100% chance by 1.02 GW');
+  assert.equal(start.probability, '100% chance by 1.5 GW');
   assert.equal(panelText(make('pv', { target: 0.5 })).targetNote, 'at 726 GW, beyond displayed range');
 });
 

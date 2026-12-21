@@ -259,6 +259,7 @@ main.integrated {
 .detail .chart-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .detail .range-seg[hidden] { display: none; }
 .detail .range-note { margin: 4px 0 0; }
+.detail .range-diff { margin: -4px 0 10px; }
 .detail .range-note:empty { display: none; }
 .detail .core .section-title { margin: 14px 0 6px; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .detail .core .section-title:first-child { margin-top: 0; }

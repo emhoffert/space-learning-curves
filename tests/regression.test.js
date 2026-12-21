@@ -28,8 +28,8 @@ test('sampled Launch bands and probability equal the vendored Monte Carlo at the
   for (const p of m.samples()) assert.equal(p.cost, curve[p.q - 1].cost);
   assert.ok(m.samples().some((p) => p.q === 1024) && m.samples().some((p) => p.q === 512));
 });
-const pv = () => createPvModel(defaultState('pv'));
-const laser = (patch = {}) => createLaserModel({ ...defaultState('laser'), ...patch });
+const pv = () => createPvModel({ ...defaultState('pv'), horizonRange: false });
+const laser = (patch = {}) => createLaserModel({ ...defaultState('laser'), horizonRange: false, ...patch });
 
 test('Launch defaults match the standalone pinned results', () => {
   const m = launch();

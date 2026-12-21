@@ -20,7 +20,7 @@ test('each curve and band stops at its own experience endpoint', () => {
   assert.equal(s.median.at(-1).x, s.end.x);
   for (const k of ['p5', 'p25', 'p75', 'p95']) assert.equal(s.bands[k].at(-1).x, s.end.x, k);
   assert.equal(s.clipped, false);
-  near(seriesFor(p, 'calendar').end.x, 2040.9212, 1e-4);
+  near(seriesFor(p, 'calendar').end.x, 2041, 1e-9); // Space PV's range now extends to Jan 1 2041 at Base
   near(seriesFor(l, 'doublings').end.x, Math.log2(50000), 1e-12);
   assert.equal(s.median[0].index, 100);
 });
