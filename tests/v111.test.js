@@ -40,12 +40,24 @@ test('doublings note says production, not experience', () => {
   assert.match(chartNote(models, 'doublings', [0, 16]), /own starting cumulative production/);
 });
 
-test('early launches range ends exactly at launch 5,000 with each band on its own learning-rate curve', () => {
+test('early launches default is the standalone range, 1–1,024, ending on the model\'s own launch-1,024 values', () => {
+  assert.equal(LAUNCH_EARLY_MAX, 1024);
+  const b = createStore().models().launch.bands();
+  const toN = (pts) => pts.map((p) => ({ n: p.q, cost: p.cost }));
+  const all = { p5: toN(b.p5), p25: toN(b.p25), p50: toN(b.p50), p75: toN(b.p75), p95: toN(b.p95) };
+  const early = launchLinearRange(all, 100);
+  for (const k of Object.keys(early)) {
+    assert.deepEqual(early[k], all[k].filter((p) => p.n <= 1024), k);
+    assert.equal(early[k].at(-1).n, 1024, k);
+  }
+});
+
+test('an early range ending between samples (5,000) ends exactly there on each band\'s own learning-rate curve', () => {
   const m = createStore().models().launch;
   const toN = (pts) => pts.map((p) => ({ n: p.q, cost: p.cost }));
   const b = m.bands();
   const all = { p5: toN(b.p5), p25: toN(b.p25), p50: toN(b.p50), p75: toN(b.p75), p95: toN(b.p95) };
-  const early = launchLinearRange(all, 100, LAUNCH_EARLY_MAX);
+  const early = launchLinearRange(all, 100, 5000);
   for (const k of Object.keys(early)) {
     assert.equal(early[k].at(-1).n, 5000, k);
     assert.ok(early[k].every((p) => p.n <= 5000), k);
@@ -60,7 +72,7 @@ test('early launches range ends exactly at launch 5,000 with each band on its ow
   const flat = createStore();
   flat.set({ techs: { launch: { sd: 0 } } });
   const fb = flat.models().launch.bands().p50.map((p) => ({ n: p.q, cost: p.cost }));
-  const e = launchLinearRange({ p50: fb }, 100).p50.at(-1).cost;
+  const e = launchLinearRange({ p50: fb }, 100, 5000).p50.at(-1).cost;
   const c = generateCurve(100, 0.217, 5000).at(-1).cost;
   assert.ok(Math.abs(e - c) < 1e-9 * c, `${e} vs ${c}`);
   assert.ok(early.p5.at(-1).cost < early.p50.at(-1).cost && early.p50.at(-1).cost < early.p95.at(-1).cost);

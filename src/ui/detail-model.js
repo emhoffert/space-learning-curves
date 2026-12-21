@@ -70,7 +70,7 @@ export function launchMilestoneRows(model, targetPerKg, { findTargetLaunch, targ
 // Launch Linear "Early launches" range: launches 1..maxN of each band. Each band is one learning
 // rate's curve (cost = C1 n^b), so its value at exactly maxN is evaluated from that curve rather
 // than interpolated. bands: { p5, p25, p50, p75, p95 } of [{ n, cost }] with n ascending.
-export const LAUNCH_EARLY_MAX = 5000;
+export const LAUNCH_EARLY_MAX = 1024; // the standalone Launch simulator's range
 
 export function launchLinearRange(bands, c1, maxN = LAUNCH_EARLY_MAX) {
   const cut = (pts) => {

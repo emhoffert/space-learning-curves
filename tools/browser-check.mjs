@@ -262,7 +262,7 @@ try {
         });
       }
       {
-        // Launch detail: Log–log by default; Linear opens on Early launches (1–5,000) and switches to Full range.
+        // Launch detail: Log–log by default; Linear opens on Early launches (1–1,024) and switches to Full range.
         await step('launch-linear', "(() => { const e = document.querySelector('[data-tech=launch] .expand-btn'); if (e.getAttribute('aria-expanded') !== 'true') e.click(); })()", async () => {
           const p = [];
           const seg = () => b.evaluate("(() => { const s = document.querySelector('#detail .range-seg'); return s ? { hidden: s.hidden, pressed: [...s.querySelectorAll('[aria-pressed=true]')].map((x) => x.textContent).join() } : null; })()");
@@ -274,9 +274,9 @@ try {
           const s1 = await seg();
           if (s1.hidden || s1.pressed !== 'Early launches') p.push(`linear range toggle ${JSON.stringify(s1)}`);
           const early = await b.evaluate(maxTick);
-          if (!(early <= 5000 && early >= 4000)) p.push(`early range max tick ${early}`);
+          if (!(early <= 1024 && early >= 800)) p.push(`early range max tick ${early}`);
           const note = await b.evaluate("document.querySelector('#detail .range-note').textContent");
-          if (!note.startsWith('Showing launches 1–5,000 of 50,000.')) p.push(`range note "${note}"`);
+          if (!note.startsWith('Showing launches 1–1,024 of 50,000.')) p.push(`range note "${note}"`);
           if ((await b.evaluate("document.querySelectorAll('#chart .target-marker').length")) !== 1) p.push('early range: $100/kg marker (launch 682) not shown');
           await b.shot(`${tag}-launch-linear-early`, w < 600);
           await b.evaluate("[...document.querySelectorAll('#detail .range-seg button')].find((x) => x.textContent === 'Full range').click()");
@@ -290,7 +290,7 @@ try {
           await sleep(300);
           await b.evaluate("[...document.querySelectorAll('#detail .range-seg button')].find((x) => x.textContent === 'Early launches').click()");
           await sleep(400);
-          if (await b.evaluate("document.querySelectorAll('#chart .target-marker').length")) p.push('early range: marker drawn for a threshold beyond 5,000');
+          if (await b.evaluate("document.querySelectorAll('#chart .target-marker').length")) p.push('early range: marker drawn for a threshold beyond 1,024');
           const n2 = await b.evaluate("document.querySelector('#detail .range-note').textContent");
           if (!n2.includes('first reached at launch 13,349, beyond this range')) p.push(`stretch range note "${n2}"`);
           const sure = await b.evaluate("document.getElementById('detail').innerText");

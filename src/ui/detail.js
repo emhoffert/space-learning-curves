@@ -162,7 +162,7 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   log.addEventListener('click', () => setScale(true));
   const scaleSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Axis scale' }, lin, log);
   const controls = h('div', { class: 'chart-controls' }, scaleSeg);
-  // Launch only: Linear shows early launches (1–5,000) by default, or the full modeled range.
+  // Launch only: Linear shows early launches (1–1,024, the standalone range) by default, or the full modeled range.
   if (id === 'launch') {
     refs.range = 'early';
     const early = h('button', { type: 'button', 'aria-pressed': 'true', text: 'Early launches' });
@@ -256,7 +256,7 @@ function drawDetail(refs, model, state) {
     assertStandalonePayload(state);
     const toN = (pts) => pts.map((p) => ({ n: p.q, cost: p.cost }));
     const all = { p5: toN(b.p5), p25: toN(b.p25), p50: toN(b.p50), p75: toN(b.p75), p95: toN(b.p95) };
-    // Linear: early launches (1–5,000) by default; Log–log always shows the full range.
+    // Linear: early launches (1–1,024, the standalone range) by default; Log–log always shows the full range.
     const canZoom = model.qMax > LAUNCH_EARLY_MAX;
     const early = !refs.log && refs.range === 'early' && canZoom;
     refs.rangeSeg.hidden = refs.log || !canZoom;
