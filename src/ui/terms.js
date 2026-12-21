@@ -1,0 +1,20 @@
+// User-facing terminology for the dashboard (v1.1.1). Internal identifiers keep their names
+// (conservative/base/aggressive, target, calendar); only the words people read live here.
+
+// Production rate labels. Each maps exactly to the existing scenario of the same internal id.
+export const RATE_LABELS = Object.freeze({
+  conservative: 'Low',
+  base: 'Medium',
+  aggressive: 'High',
+  custom: 'Custom',
+  mixed: 'Mixed',
+});
+
+export const MILESTONE_SET_LABELS = Object.freeze({ nearterm: 'Near-term', stretch: 'Stretch', custom: 'Custom' });
+
+// Explanations shown behind the ⓘ buttons.
+export const INFO = Object.freeze({
+  milestones: "Illustrative cost thresholds used to explore when each technology might reach a specified cost under the model's assumptions. Not formal goals or forecasts.",
+  rate: 'Production rate determines how quickly cumulative production grows. Higher production generally accelerates modeled cost reductions.',
+  likely: 'Modeled probability of reaching the selected cost threshold within the applicable experience range, conditional on the assumed learning-rate uncertainty.',
+});

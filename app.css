@@ -80,7 +80,6 @@ main.integrated {
 #composite .series.focus .band-outer { fill-opacity: 0.1; }
 #composite .series.focus .band-inner { fill-opacity: 0.2; }
 #composite .series.dim { opacity: 0.35; }
-#composite .end-cap { stroke: var(--series); stroke-width: 2; }
 #composite .target-marker { fill: var(--surface); stroke: var(--series); stroke-width: 2.75; }
 #composite .target-guide { stroke: var(--series); stroke-width: 1.4; stroke-dasharray: 4 3; opacity: 0.9; }
 #composite .target-guide.dim, #composite .flag-label.dim { opacity: 0.3; }
@@ -228,4 +227,50 @@ main.integrated {
 .targets-headline .th-note { flex-basis: 100%; color: var(--muted); font-size: 0.8rem; }
 @media (max-width: 47.99rem) {
   .settings-toggle > span:first-child { white-space: nowrap; font-weight: 600; }
+}
+
+/* ---------- v1.1.1: info notes, slider colours, Launch detail polish ---------- */
+.ctl-head { display: inline-flex; align-items: center; gap: 6px; }
+.info { position: relative; display: inline-flex; vertical-align: middle; }
+.info-btn {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; min-height: 0; padding: 0;
+  border: 1px solid var(--muted); border-radius: 50%; background: transparent; color: var(--muted);
+  font: italic 600 11px/1 Georgia, serif; text-transform: none; letter-spacing: 0; cursor: pointer;
+}
+.info-btn::after { content: ''; position: absolute; inset: -13px; } /* 44px touch target */
+.info-btn[aria-expanded='true'], .info-btn:hover { border-color: var(--text); color: var(--text); }
+:root[data-theme='ssl'] .info-btn { border-radius: 50%; }
+.info-pop {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: max-content; max-width: min(300px, calc(100vw - 32px));
+  padding: 8px 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.14); font-size: 0.82rem; font-weight: 400; line-height: 1.4;
+  letter-spacing: 0; text-transform: none; white-space: normal; text-align: left;
+}
+.info-pop[hidden] { display: none; }
+:root[data-theme='ssl'] .info-pop { border-radius: 2px; }
+.tech-panel .stats dt { display: flex; align-items: center; gap: 6px; }
+
+/* Sliders take their technology's colour in both themes (the SSL theme otherwise uses cardinal). */
+:root[data-theme] .tech-panel input[type='range'],
+:root[data-theme] .detail input[type='range'] { accent-color: var(--series); }
+
+/* Expanded detail: chart controls, range note and a tidier input column. */
+.detail .chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.detail .chart-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.detail .range-seg[hidden] { display: none; }
+.detail .range-note { margin: 4px 0 0; }
+.detail .range-note:empty { display: none; }
+.detail .core .section-title { margin: 14px 0 6px; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.detail .core .section-title:first-child { margin-top: 0; }
+.detail .core .field { margin: 0 0 10px; }
+.detail .core .field label { display: block; margin-bottom: 3px; font-size: 0.85rem; }
+.detail .core .readouts { margin: 0 0 10px; }
+.detail .core .readouts div { display: flex; justify-content: space-between; gap: 12px; font-size: 0.85rem; }
+.detail .core .readouts dt { font-size: 0.85rem; }
+.detail .core .readouts dd { margin: 0; font-weight: 600; font-size: 0.85rem; text-align: right; }
+.detail .milestone-strip { font-variant-numeric: tabular-nums; }
+.detail .calendar-table td, .detail .calendar-table th { font-variant-numeric: tabular-nums; }
+.detail .calendar-table td:nth-child(2) { text-align: right; }
+@media (max-width: 47.99rem) {
+  .detail .chart-head { flex-direction: column; align-items: flex-start; }
 }

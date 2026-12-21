@@ -36,7 +36,7 @@
         <header class="composite-head">
           <p class="eyebrow">Tools · Space energy economics</p>
           <h1 id="composite-title"><span class="title-long">Launch, Space PV &amp; Laser: Integrated Cost Learning</span><span class="title-short">Integrated Cost Learning</span></h1>
-          <p class="subtitle">Modeled cost trajectories for space launch, photovoltaics and lasers, with targets and uncertainty.</p>
+          <p class="subtitle">Modeled cost trajectories for space launch, photovoltaics and lasers, with illustrative cost milestones and uncertainty.</p>
         </header>
         <div class="composite-controls">
           <div class="ctl-group">
@@ -54,7 +54,7 @@
           </button>
           <div class="secondary-controls" id="secondary-controls">
             <div class="ctl-group">
-              <span class="ctl-label" id="lbl-targets">Targets</span>
+              <span class="ctl-head"><span class="ctl-label" id="lbl-targets">Cost milestones</span><span data-info="milestones" data-info-label="cost milestones"></span></span>
               <div class="seg" role="group" aria-labelledby="lbl-targets" id="target-seg">
                 <button type="button" data-target-set="nearterm" aria-pressed="true">Near-term</button>
                 <button type="button" data-target-set="stretch" aria-pressed="false">Stretch</button>
@@ -62,22 +62,22 @@
               </div>
             </div>
             <div class="ctl-group">
-              <span class="ctl-label" id="lbl-axis">Axis</span>
+              <span class="ctl-head"><span class="ctl-label" id="lbl-axis">Horizontal axis</span></span>
               <div class="seg" role="group" aria-labelledby="lbl-axis">
-                <button id="view-calendar" type="button" aria-pressed="true">Calendar</button>
-                <button id="view-doublings" type="button" aria-pressed="false"><span class="title-long">Experience doublings</span><span class="title-short">Doublings</span></button>
+                <button id="view-calendar" type="button" aria-pressed="true">Year</button>
+                <button id="view-doublings" type="button" aria-pressed="false"><span class="title-long">Production doublings</span><span class="title-short">Doublings</span></button>
               </div>
             </div>
             <div class="ctl-group">
-              <span class="ctl-label" id="lbl-scenario">Production scenario</span>
+              <span class="ctl-head"><span class="ctl-label" id="lbl-scenario">Production rate</span><span data-info="rate" data-info-label="production rate"></span></span>
               <div class="seg" role="group" aria-labelledby="lbl-scenario" id="scenario-seg">
-                <button type="button" data-scenario="conservative" aria-pressed="false"><span class="title-long">Conservative</span><span class="title-short">Cons.</span></button>
-                <button type="button" data-scenario="base" aria-pressed="true">Base</button>
-                <button type="button" data-scenario="aggressive" aria-pressed="false"><span class="title-long">Aggressive</span><span class="title-short">Aggr.</span></button>
+                <button type="button" data-scenario="conservative" aria-pressed="false">Low</button>
+                <button type="button" data-scenario="base" aria-pressed="true">Medium</button>
+                <button type="button" data-scenario="aggressive" aria-pressed="false">High</button>
               </div>
               <span class="muted small" id="scenario-mixed" hidden>Mixed</span>
             </div>
-            <p class="muted small target-hint" id="target-hint">Edit any single target in a technology's expanded controls (switches to Custom).</p>
+            <p class="muted small target-hint" id="target-hint">Edit any single cost threshold in a technology's expanded controls (switches to Custom).</p>
           </div>
         </div>
         <div class="targets-headline" id="targets-headline">
@@ -88,7 +88,7 @@
           <span class="th-note" id="th-note">Component milestone, not a system-cost result.</span>
         </div>
         <div class="composite-wrap">
-          <svg id="composite" role="img" aria-label="Normalized cost index for launch, Space PV and laser versus calendar year"></svg>
+          <svg id="composite" role="img" aria-label="Normalized cost index for launch, Space PV and laser versus year"></svg>
           <div id="tooltip" class="tooltip" role="status" aria-live="polite" hidden></div>
         </div>
         <p class="note composite-note" id="composite-note"></p>
