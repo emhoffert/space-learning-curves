@@ -34,6 +34,13 @@ const CHECK = `(() => {
   const text = document.body.innerText;
   for (const bad of ['NaN', 'Infinity', 'undefined']) if (text.includes(bad)) problems.push('page shows ' + bad);
   if (/LCOE|¢\\/kWh|Cost Advantage Year|kW delivered/i.test(text)) problems.push('forbidden economics term shown');
+  // v1.1.1 terminology: none of the replaced terms appear outside Model details (which explains the mapping).
+  const clone = document.querySelector('main').cloneNode(true);
+  clone.querySelector('#model-details')?.remove();
+  const words = clone.textContent + [...document.querySelectorAll('[aria-label]')].map((n) => n.getAttribute('aria-label')).join(' ');
+  for (const old of ['How sure', 'Production scenario', 'Conservative', 'Aggressive', "Wright's Law", 'Experience doublings', 'Target first', 'Target cost', 'Target $', 'cumulative experience', 'Calendar', 'Targets']) {
+    if (words.includes(old)) problems.push('old term shown: ' + old);
+  }
   return problems;
 })()`;
 
@@ -81,9 +88,24 @@ try {
         const head = await b.evaluate("document.getElementById('th-value').textContent");
         if (head !== 'mid 2030') p.push(`headline value ${head}`);
         const label = await b.evaluate("document.getElementById('th-label').textContent");
-        if (label !== 'All near-term component targets reached') p.push(`headline label ${label}`);
+        if (label !== 'All near-term cost milestones reached') p.push(`headline label ${label}`);
         const pressed = await b.evaluate("[...document.querySelectorAll('[aria-pressed=true]')].map((x) => x.textContent.trim()).join('|')");
-        for (const want of ['Calendar', 'Base', 'All', 'Near-term']) if (!pressed.split('|').includes(want)) p.push(`${want} not selected on load (${pressed})`);
+        for (const want of ['Year', 'Medium', 'All', 'Near-term']) if (!pressed.split('|').includes(want)) p.push(`${want} not selected on load (${pressed})`);
+        // Sliders take their technology colour in both themes.
+        const accents = await b.evaluate("['launch','pv','laser'].map((id) => getComputedStyle(document.getElementById('lr-' + id)).accentColor === getComputedStyle(document.querySelector('.tech-panel[data-tech=' + id + ']')).getPropertyValue('--series').trim() || getComputedStyle(document.getElementById('lr-' + id)).accentColor)");
+        const want = await b.evaluate("['launch','pv','laser'].map((id) => { const d = document.createElement('div'); d.style.color = getComputedStyle(document.documentElement).getPropertyValue('--c-' + id); document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })");
+        const got = await b.evaluate("['launch','pv','laser'].map((id) => getComputedStyle(document.getElementById('lr-' + id)).accentColor)");
+        if (got.join() !== want.join()) p.push(`slider colours ${got.join(' / ')} (want ${want.join(' / ')})`);
+        void accents;
+        // Cost milestones ⓘ: opens a note inside the viewport; Escape closes it.
+        if (w > 600) {
+          await b.evaluate("document.querySelector('#lbl-targets').parentNode.querySelector('.info-btn').click()");
+          const pop = await b.evaluate("(() => { const n = document.querySelector('#lbl-targets').parentNode.querySelector('.info-pop'); const r = n.getBoundingClientRect(); return { shown: !n.hidden, inside: r.left >= 0 && r.right <= innerWidth, text: n.textContent }; })()");
+          if (!pop.shown || !pop.inside || !pop.text.startsWith('Illustrative cost thresholds')) p.push(`milestones info ${JSON.stringify(pop)}`);
+          await b.shot(`${tag}-info`, false);
+          await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+          if (!(await b.evaluate("document.querySelector('#lbl-targets').parentNode.querySelector('.info-pop').hidden"))) p.push('Escape did not close the info note');
+        }
         if (await b.evaluate("document.querySelectorAll('#composite .right-axis').length")) p.push('right axis shown with All');
         if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers'); if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('near-term: expected one shared 2030 milestone band');
         if (w < 600) {
@@ -96,11 +118,27 @@ try {
           if (await b.evaluate(state) !== 'none|false') p.push('mobile settings did not close');
         }
         const caps = await b.evaluate("document.querySelectorAll('#composite .end-cap').length");
-        if (caps !== 3) p.push(`${caps} endpoint caps`);
-        // All three curves reach the right side of the 2027–2041 axis: the Launch end cap sits at 2041.
-        const ends = await b.evaluate("(() => { const svg = document.getElementById('composite'); const w = svg.viewBox.baseVal.width; return [...svg.querySelectorAll('.series')].map((g) => [g.dataset.tech, +(g.querySelector('.end-cap')?.getAttribute('x1') ?? 0) / w]); })()");
-        const launchEnd = ends.find(([id]) => id === 'launch')?.[1] ?? 0;
-        if (launchEnd < 0.9) p.push(`Launch curve ends at ${(launchEnd * 100).toFixed(0)}% of the chart width`);
+        if (caps !== 0) p.push(`${caps} endpoint caps`);
+        // Curves start and end where their models do: Launch and PV at 2027, Laser at 2028; Launch at 2041,
+        // PV late 2040, Laser early 2040 (Medium). Bands start and end with their curves.
+        const geo = await b.evaluate(`(() => {
+          const svg = document.getElementById('composite');
+          const xs = (d) => [...d.matchAll(/[ML]([0-9.]+),/g)].map((m) => +m[1]);
+          const year = (px) => { const t = [...svg.querySelectorAll('.year-label')]; const a = t[0], z = t.at(-1); const x0 = +a.getAttribute('x'), x1 = +z.getAttribute('x'); return +a.textContent + (px - x0) / (x1 - x0) * (+z.textContent - +a.textContent); };
+          return Object.fromEntries([...svg.querySelectorAll('.series')].map((g) => {
+            const m = xs(g.querySelector('.median').getAttribute('d')); const band = xs(g.querySelector('.band-outer').getAttribute('d'));
+            return [g.dataset.tech, { start: year(Math.min(...m)), end: year(Math.max(...m)), bandStart: year(Math.min(...band)), bandEnd: year(Math.max(...band)) }];
+          }));
+        })()`);
+        const close = (a, b2, tol = 0.05) => Math.abs(a - b2) <= tol;
+        const expect = { launch: [2027, 2041], pv: [2027, 2040.92], laser: [2028, 2040.19] };
+        for (const [id, [s0, e0]] of Object.entries(expect)) {
+          const g = geo[id];
+          if (!close(g.start, s0) || !close(g.end, e0)) p.push(`${id} curve ${g.start.toFixed(2)}–${g.end.toFixed(2)} (want ${s0}–${e0})`);
+          if (!close(g.bandStart, g.start, 0.01) || !close(g.bandEnd, g.end, 0.01)) p.push(`${id} band ${g.bandStart.toFixed(2)}–${g.bandEnd.toFixed(2)} does not match its curve`);
+        }
+        const note = await b.evaluate("document.getElementById('composite-note').textContent");
+        if (!note.includes('Year ticks mark January 1') || !note.includes('Laser starts in 2028')) p.push(`chart note: ${note}`);
         return p;
       });
       await step('doublings', "document.getElementById('view-doublings').click()", async () => {
@@ -114,7 +152,7 @@ try {
       await step('stretch', "document.getElementById('view-calendar').click(); document.querySelector('[data-target-set=stretch]').click()", async () => {
         const p = [];
         const v = await b.evaluate("document.getElementById('th-value').textContent + '|' + document.getElementById('th-label').textContent");
-        if (v !== 'mid 2035|All stretch component targets reached') p.push(`stretch headline ${v}`);
+        if (v !== 'mid 2035|All stretch cost milestones reached') p.push(`stretch headline ${v}`);
         // Option A Stretch ($35/kg, $1.50/W, $7/W optical): all three cross in 2035 and share one band.
         const flags = await b.evaluate("[...document.querySelectorAll('#composite .flag-label')].map((t) => t.textContent).join('|')");
         for (const want of ['Launch · $35/kg · mid 2035', 'Space PV · $1.50/W · early 2035', 'Laser · $7/W optical · early 2035']) {
@@ -138,7 +176,7 @@ try {
         };
         let s = await set('conservative', 'stretch');
         if (w > 600) await b.shot(`${tag}-conservative-stretch`, false);
-        if (s.label !== 'Not all selected component targets are reached by 2041.') p.push(`conservative stretch headline: ${s.label}`);
+        if (s.label !== 'Not all selected cost milestones are reached by 2041.') p.push(`conservative stretch headline: ${s.label}`);
         if (s.value !== '') p.push(`conservative stretch shows a date: ${s.value}`);
         if (!s.sub.includes('Not reached by 2041: Laser (projected late 2046, after the 2041 horizon; extrapolated)')) p.push(`conservative stretch detail: ${s.sub}`);
         if (!(await b.evaluate("getComputedStyle(document.getElementById('th-sub')).display !== 'none'"))) p.push('unreached components are not visible in the headline');
@@ -193,7 +231,7 @@ try {
         if (await b.evaluate("document.getElementById('scenario-mixed').hidden")) p.push('detail scenario edit did not make the global scenario Mixed');
         if (await b.evaluate("document.querySelector('[data-target-set=custom]').getAttribute('aria-pressed')") !== 'true') p.push('target edit did not switch to Custom');
         const lab = await b.evaluate("document.getElementById('th-label').textContent + '|' + document.getElementById('th-eyebrow').textContent");
-        if (!/^(All custom component targets reached|Not all selected component targets are reached within the modeled range\.)\|Custom component milestone$/.test(lab)) p.push(`custom headline ${lab}`);
+        if (!/^(All custom cost milestones reached|Not all selected cost milestones are reached by 2041\.)\|Custom component milestone$/.test(lab)) p.push(`custom headline ${lab}`);
         const flag = await b.evaluate("[...document.querySelectorAll('#composite .flag-label')].map((t) => t.textContent).join('|')");
         if (w > 600 && !flag.includes('Laser · $7/W optical')) p.push(`composite flag not updated: ${flag}`);
         if (w < 600) {
@@ -216,10 +254,49 @@ try {
               await sleep(300);
               const text = await b.evaluate("document.getElementById('detail').innerText");
               if (!text.includes('$87.50/kg')) p.push('Launch detail does not show $87.50/kg');
-              if (text.split('Target $87.5/kg').join('').includes('$87.5/kg')) p.push('Launch detail text shows $87.5/kg outside the vendored chart label');
+              if (text.split('Threshold $87.5/kg').join('').includes('$87.5/kg')) p.push('Launch detail text shows $87.5/kg outside the vendored chart label');
               await b.evaluate("document.querySelector('[data-target-set=nearterm]').click()");
             }
           }
+          return p;
+        });
+      }
+      {
+        // Launch detail: Log–log by default; Linear opens on Early launches (1–1,024) and switches to Full range.
+        await step('launch-linear', "(() => { const e = document.querySelector('[data-tech=launch] .expand-btn'); if (e.getAttribute('aria-expanded') !== 'true') e.click(); })()", async () => {
+          const p = [];
+          const seg = () => b.evaluate("(() => { const s = document.querySelector('#detail .range-seg'); return s ? { hidden: s.hidden, pressed: [...s.querySelectorAll('[aria-pressed=true]')].map((x) => x.textContent).join() } : null; })()");
+          const maxTick = "Math.max(...[...document.querySelectorAll('#chart .tick-label')].filter((t) => +t.getAttribute('y') > 100 && t.getAttribute('text-anchor') === 'middle' && /^[0-9,.]+k?$/.test(t.textContent)).map((t) => { const s = t.textContent.replace(/,/g, ''); return s.endsWith('k') ? +s.slice(0, -1) * 1000 : +s; }))";
+          const s0 = await seg();
+          if (!s0 || !s0.hidden) p.push('range toggle visible in Log–log');
+          await b.evaluate("[...document.querySelectorAll('#detail .chart-head button')].find((x) => x.textContent === 'Linear').click()");
+          await sleep(400);
+          const s1 = await seg();
+          if (s1.hidden || s1.pressed !== 'Early launches') p.push(`linear range toggle ${JSON.stringify(s1)}`);
+          const early = await b.evaluate(maxTick);
+          if (!(early <= 1024 && early >= 800)) p.push(`early range max tick ${early}`);
+          const note = await b.evaluate("document.querySelector('#detail .range-note').textContent");
+          if (!note.startsWith('Showing launches 1–1,024 of 50,000.')) p.push(`range note "${note}"`);
+          if ((await b.evaluate("document.querySelectorAll('#chart .target-marker').length")) !== 1) p.push('early range: $100/kg marker (launch 682) not shown');
+          await b.shot(`${tag}-launch-linear-early`, w < 600);
+          await b.evaluate("[...document.querySelectorAll('#detail .range-seg button')].find((x) => x.textContent === 'Full range').click()");
+          await sleep(400);
+          const full = await b.evaluate(maxTick);
+          if (!(full >= 40000)) p.push(`full range max tick ${full}`);
+          if (await b.evaluate("document.querySelector('#detail .range-note').textContent")) p.push('range note shown in Full range');
+          await b.shot(`${tag}-launch-linear-full`, w < 600);
+          // Stretch $35/kg is first reached at launch 13,349: in Early launches the marker is not drawn and the note says why.
+          await b.evaluate("document.querySelector('[data-target-set=stretch]').click()");
+          await sleep(300);
+          await b.evaluate("[...document.querySelectorAll('#detail .range-seg button')].find((x) => x.textContent === 'Early launches').click()");
+          await sleep(400);
+          if (await b.evaluate("document.querySelectorAll('#chart .target-marker').length")) p.push('early range: marker drawn for a threshold beyond 1,024');
+          const n2 = await b.evaluate("document.querySelector('#detail .range-note').textContent");
+          if (!n2.includes('first reached at launch 13,349, beyond this range')) p.push(`stretch range note "${n2}"`);
+          const sure = await b.evaluate("document.getElementById('detail').innerText");
+          for (const want of ['How likely is this?', 'Probability of reaching the cost threshold', 'Threshold first reached', 'Production rate (launch cadence)', 'Cost threshold ($/kg)']) if (!sure.includes(want)) p.push(`Launch detail missing "${want}"`);
+          await b.evaluate("document.querySelector('[data-target-set=nearterm]').click(); [...document.querySelectorAll('#detail .chart-head button')].find((x) => x.textContent === 'Log–log').click()");
+          await sleep(300);
           return p;
         });
       }

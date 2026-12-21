@@ -4,6 +4,7 @@
 import { TECH_IDS } from '../adapters/index.js';
 import { TECH_FMT, SHAPES } from './format.js';
 import { horizonStatus } from '../composite/series.js';
+import { infoButton } from './info.js';
 
 const pct = (lr) => `${(lr * 100).toFixed(1)}%`;
 // "by YYYY", or "after 2100" past the modeled-date cutoff (as the date labels read).
@@ -31,7 +32,7 @@ export function panelText(model) {
     lr: pct(model.lr),
     endOfRange: `End of range: ${f.cost(model.endOfRange.displayCost)} (${endYear(model.endOfRange.year)})`,
     from: `from ${f.cost(model.displayC0)}`,
-    target: `Target ${f.cost(t.displayValue)}`,
+    target: `Cost threshold ${f.cost(t.displayValue)}`,
     targetYear,
     targetNote,
     probability: `${chance} chance by ${f.q(model.qMax)}`,
@@ -86,9 +87,9 @@ export function buildPanels(container, handlers) {
       h('div', { class: 'field' }, h('label', { for: `lr-${id}`, text: 'Expected learning rate (%)' }), h('div', { class: 'paired' }, range, number)),
       h('dl', { class: 'stats' },
         h('dt', { text: 'End of range' }), r.end.node,
-        h('dt', { text: 'Target' }), r.target.node,
-        h('dt', { text: 'Modeled target year' }), r.year.node,
-        h('dt', { text: 'How sure' }), r.sure.node),
+        h('dt', { text: 'Cost threshold' }), r.target.node,
+        h('dt', { text: 'Modeled milestone year' }), r.year.node,
+        h('dt', {}, 'How likely', infoButton('likely', `${LABELS[id]} probability`)), r.sure.node),
       h('div', { class: 'panel-actions' }, r.focusBtn, r.expand));
     container.append(r.panel);
     refs[id] = r;
@@ -107,7 +108,7 @@ export function updatePanels(refs, models, state) {
     r.rowText.textContent = `${t.lr} · ${t.targetYear}`;
     r.end.main.textContent = t.endOfRange.replace('End of range: ', '');
     r.end.sub.textContent = t.from;
-    r.target.main.textContent = t.target.replace('Target ', '');
+    r.target.main.textContent = t.target.replace('Cost threshold ', '');
     r.target.sub.textContent = '';
     r.year.main.textContent = t.targetYear;
     r.year.sub.textContent = t.targetNote;

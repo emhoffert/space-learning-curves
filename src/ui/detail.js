@@ -1,10 +1,12 @@
-// Expanded technology detail: the standalone chart, When?/How sure? readouts, scenarios and core
-// inputs for one technology, drawn with the vendored chart and card code of that sibling. Built once
-// per expanded technology and updated in place, so inputs keep focus while the chart redraws.
+// Expanded technology detail: the standalone chart, When?/How likely? readouts, production rate and
+// core inputs for one technology, drawn with the vendored chart and card code of that sibling. Built
+// once per expanded technology and updated in place, so inputs keep focus while the chart redraws.
 
 import * as launchChart from '../vendor/launch/chart.js';
 import * as launchCards from '../vendor/launch/cards.js';
-import { CADENCE_LIMITS, SCENARIO_LABELS as LAUNCH_SCENARIOS, modeledDateLabel } from '../vendor/launch/cadence.js';
+import { CADENCE_LIMITS, modeledDateLabel } from '../vendor/launch/cadence.js';
+import { RATE_LABELS, INFO } from './terms.js';
+import { launchLinearRange, LAUNCH_EARLY_MAX } from './detail-model.js';
 import { exponentFromLearningRate, findTargetLaunch, targetLaunchCost } from '../vendor/launch/model.js';
 import { TECH_FMT } from './format.js';
 import { formatCost, formatCostPerKg, formatPercent } from '../vendor/launch/format.js';
@@ -27,7 +29,7 @@ const FIELDS = {
     core: [
       { key: 'c1', label: 'Starting launch cost, C₁ ($M)', min: 0.001, max: 1e6 },
     ],
-    when: [{ key: 'targetPerKg', label: 'Target cost ($/kg)', min: 0.001, max: 1e6 }],
+    when: [{ key: 'targetPerKg', label: 'Cost threshold ($/kg)', min: 0.001, max: 1e6 }],
     cadence: [
       { key: 'startYear', label: 'Start year', min: CADENCE_LIMITS.startYearMin, max: CADENCE_LIMITS.startYearMax, int: true },
       { key: 'first', label: 'First-year launches', min: CADENCE_LIMITS.firstYearMin, max: CADENCE_LIMITS.firstYearMax },
@@ -40,7 +42,7 @@ const FIELDS = {
       { key: 'q0', label: 'Starting cumulative production, Q₀ (MW)', min: pv.LIMITS.q0Min, max: pv.LIMITS.q0Max },
       { key: 'specificPower', label: 'Specific power (W/kg, fixed)', min: pv.LIMITS.specificPowerMin, max: pv.LIMITS.specificPowerMax },
     ],
-    when: [{ key: 'target', label: 'Target cost ($/W)', min: 0.0001, max: 1e4 }],
+    when: [{ key: 'target', label: 'Cost threshold ($/W)', min: 0.0001, max: 1e4 }],
     cadence: [
       { key: 'startYear', label: 'Start year', min: pv.LIMITS.startYearMin, max: pv.LIMITS.startYearMax, int: true },
       { key: 'first', label: 'First-year production (MW)', min: pv.LIMITS.firstMin, max: pv.LIMITS.firstMax },
@@ -54,7 +56,7 @@ const FIELDS = {
       { key: 'kgPerKw', label: 'Specific mass (kg/kW optical, fixed)', min: laser.LIMITS.kgPerKwMin, max: laser.LIMITS.kgPerKwMax },
       { key: 'efficiency', label: 'Wall-plug efficiency (%, fixed)', min: laser.LIMITS.efficiencyMinPercent, max: laser.LIMITS.efficiencyMaxPercent, pct: true },
     ],
-    when: [{ key: 'target', label: 'Target cost ($/W optical)', min: 0.0001, max: 1e4 }],
+    when: [{ key: 'target', label: 'Cost threshold ($/W optical)', min: 0.0001, max: 1e4 }],
     cadence: [
       { key: 'startYear', label: 'Start year', min: laser.LIMITS.startYearMin, max: laser.LIMITS.startYearMax, int: true },
       { key: 'first', label: 'First-year production (MW optical)', min: laser.LIMITS.firstMin, max: laser.LIMITS.firstMax },
@@ -66,9 +68,9 @@ const FIELDS = {
 const NAMES = { launch: 'Launch', pv: 'Space PV', laser: 'Laser' };
 
 const MODEL_NOTES = {
-  launch: 'Wright\'s Law over launch count: cost of launch n = C₁ × n^b, b = log₂(1 − learning rate). $/kg uses the standalone 100 t payload assumption (fixed here; a configurable payload comes with the next Launch simulator update). Launch cadence scenarios move only the calendar dates, never the cost curve. All values are illustrative.',
-  pv: 'Wright\'s Law over cumulative production: C(Q) = C₀ × (Q/Q₀)^b. Recurring manufacturing cost, excluding R&D and other sunk costs. $7/W at 200 MW and 250 W/kg are editable scenario assumptions, not measured totals. Production scenarios move only the calendar dates.',
-  laser: 'Wright\'s Law over effective cumulative optical capacity: C(Q) = C₀ × (Q/Q₀)^b. Q₀ is effective transferred manufacturing experience, a transfer-of-learning assumption, not measured production. Specific mass and wall-plug efficiency are fixed assumptions and do not learn. Radiator, power, bus and receiver are outside the boundary. Production scenarios are illustrative, not forecasts.',
+  launch: 'Wright\'s Model over launch count: cost of launch n = C₁ × n^b, b = log₂(1 − learning rate). An empirical relationship between cumulative production and cost, not a physical law. Costs are modeled marginal costs to low Earth orbit, not commercial prices or delivery costs to other orbits. $/kg uses the standalone 100 t payload assumption (fixed here; a configurable payload comes with the next Launch simulator update). The production rate (launch cadence) moves only the calendar dates, never the cost curve. All values are illustrative.',
+  pv: 'Wright\'s Model over cumulative production: C(Q) = C₀ × (Q/Q₀)^b. An empirical relationship between cumulative production and cost, not a physical law. Recurring manufacturing cost, excluding R&D and other sunk costs. $7/W at 200 MW and 250 W/kg are editable scenario assumptions, not measured totals. The production rate moves only the calendar dates.',
+  laser: 'Wright\'s Model over effective cumulative optical capacity: C(Q) = C₀ × (Q/Q₀)^b. An empirical relationship between cumulative production and cost, not a physical law. Q₀ is effective transferred manufacturing experience, a transfer-of-learning assumption, not measured production. Specific mass and wall-plug efficiency are fixed assumptions and do not learn. Radiator, power, bus and receiver are outside the boundary. Production rates are illustrative, not forecasts.',
 };
 
 function h(tag, attrs = {}, ...children) {
@@ -141,12 +143,12 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   }
 
   // Scenario controls.
-  const scenario = h('select', { id: 'd-scenario' }, ...SCENARIOS.map((s) => h('option', { value: s, text: LAUNCH_SCENARIOS[s] })));
+  const scenario = h('select', { id: 'd-scenario' }, ...SCENARIOS.map((s) => h('option', { value: s, text: RATE_LABELS[s] })));
   scenario.addEventListener('change', () => onEdit(detailEdit(id, getState(), 'scenario', scenario.value)));
   refs.scenario = scenario;
   const whenFields = FIELDS[id].when.map((f) => numberField(f, 'd'));
-  core.append(h('h3', { class: 'section-title', text: 'Target and scenario' }), ...whenFields);
-  core.append(h('div', { class: 'field' }, h('label', { for: scenario.id, text: id === 'launch' ? 'Launch cadence scenario' : 'Production scenario' }), scenario));
+  core.append(h('h3', { class: 'section-title', text: 'Cost threshold and production rate' }), ...whenFields);
+  core.append(h('div', { class: 'field' }, h('label', { for: scenario.id, text: id === 'launch' ? 'Production rate (launch cadence)' : 'Production rate' }), scenario));
   for (const f of FIELDS[id].cadence) core.append(numberField(f, 'd'));
   core.append(sd, message);
 
@@ -158,12 +160,25 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   const setScale = (v) => { refs.log = v; lin.setAttribute('aria-pressed', String(!v)); log.setAttribute('aria-pressed', String(v)); refs.redraw?.(); };
   lin.addEventListener('click', () => setScale(false));
   log.addEventListener('click', () => setScale(true));
+  const scaleSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Axis scale' }, lin, log);
+  const controls = h('div', { class: 'chart-controls' }, scaleSeg);
+  // Launch only: Linear shows early launches (1–1,024, the standalone range) by default, or the full modeled range.
+  if (id === 'launch') {
+    refs.range = 'early';
+    const early = h('button', { type: 'button', 'aria-pressed': 'true', text: 'Early launches' });
+    const full = h('button', { type: 'button', 'aria-pressed': 'false', text: 'Full range' });
+    const setRange = (v) => { refs.range = v; early.setAttribute('aria-pressed', String(v === 'early')); full.setAttribute('aria-pressed', String(v === 'full')); refs.redraw?.(); };
+    early.addEventListener('click', () => setRange('early'));
+    full.addEventListener('click', () => setRange('full'));
+    refs.rangeSeg = h('div', { class: 'seg range-seg', role: 'group', 'aria-label': 'Linear range' }, early, full);
+    controls.append(refs.rangeSeg);
+  }
   refs.strip = h('p', { class: 'milestone-strip' });
+  refs.rangeNote = h('p', { class: 'small muted range-note' });
   refs.chartUnits = h('span', { class: 'muted' });
   const chartPanel = h('section', { class: 'chart-panel', 'aria-label': `${NAMES[id]} learning curve` },
-    h('div', { class: 'chart-head' }, h('p', { class: 'chart-title' }, `${NAMES[id]} learning curve `, refs.chartUnits),
-      h('div', { class: 'seg', role: 'group', 'aria-label': 'Axis scale' }, lin, log)),
-    svg, refs.strip);
+    h('div', { class: 'chart-head' }, h('p', { class: 'chart-title' }, `${NAMES[id]} learning curve `, refs.chartUnits), controls),
+    svg, refs.rangeNote, refs.strip);
 
   // When? and How sure?
   const dd = () => h('dd');
@@ -173,7 +188,7 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   const when = h('section', { class: 'editor when', 'aria-labelledby': 'd-when-h' },
     h('div', { class: 'editor-head' }, h('h2', { id: 'd-when-h', text: 'When could we reach a cost?' })),
     h('dl', { class: 'readouts when-result' },
-      h('div', {}, h('dt', { text: 'Target first achieved' }), refs.targetQ),
+      h('div', {}, h('dt', { text: 'Threshold first reached' }), refs.targetQ),
       h('div', {}, h('dt', { text: 'Modeled date' }), refs.targetDate)),
     h('table', { class: 'calendar-table' },
       h('caption', { class: 'sr-only', text: 'Milestone progression' }),
@@ -181,10 +196,10 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
       refs.rows),
     h('p', { class: 'small muted', text: 'Modeled dates, not forecasts. Dates use the expected learning rate.' }));
   const sure = h('section', { class: 'editor sure', 'aria-labelledby': 'd-sure-h' },
-    h('div', { class: 'editor-head' }, h('h2', { id: 'd-sure-h', text: 'How sure is this?' })),
+    h('div', { class: 'editor-head' }, h('h2', { id: 'd-sure-h', text: 'How likely is this?' })),
     h('p', { class: 'mc-legend' }, h('span', { class: 'swatch median' }), ' Median ', h('span', { class: 'swatch inner' }), ' 25th–75th percentile ', h('span', { class: 'swatch outer' }), ' 5th–95th percentile'),
-    h('dl', { class: 'readouts' }, h('div', { class: 'mc-probability' }, h('dt', { text: 'Probability of reaching the target' }), refs.prob)),
-    h('p', { class: 'small muted', text: 'Bands show 10,000 simulated learning rates. Probabilities are conditional on the assumed distribution, not forecasts.' }));
+    h('dl', { class: 'readouts' }, h('div', { class: 'mc-probability' }, h('dt', { text: 'Probability of reaching the cost threshold' }), refs.prob)),
+    h('p', { class: 'small muted', text: `${INFO.likely} Bands show 10,000 simulated learning rates. Not a forecast, and not confidence in a particular date.` }));
   const details = h('details', { class: 'disclosure' }, h('summary', { text: 'Model details' }),
     h('p', { class: 'note', text: MODEL_NOTES[id] }),
     h('dl', { class: 'readouts' },
@@ -224,6 +239,15 @@ export function updateDetail(refs, model, state) {
   refs.redraw();
 }
 
+// The vendored charts label the threshold line "Target $X"; the dashboard calls it a cost threshold.
+function relabelThreshold(svg) {
+  for (const node of svg.querySelectorAll('text, title')) {
+    const s = node.textContent;
+    if (s.startsWith('Target first met')) node.textContent = s.replace('Target first met', 'Threshold first reached');
+    else if (s.startsWith('Target ')) node.textContent = s.replace('Target ', 'Threshold ');
+  }
+}
+
 function drawDetail(refs, model, state) {
   const { id } = refs;
   const b = model.bands();
@@ -231,14 +255,24 @@ function drawDetail(refs, model, state) {
   if (id === 'launch') {
     assertStandalonePayload(state);
     const toN = (pts) => pts.map((p) => ({ n: p.q, cost: p.cost }));
-    const bands = { p5: toN(b.p5), p25: toN(b.p25), p50: toN(b.p50), p75: toN(b.p75), p95: toN(b.p95) };
+    const all = { p5: toN(b.p5), p25: toN(b.p25), p50: toN(b.p50), p75: toN(b.p75), p95: toN(b.p95) };
+    // Linear: early launches (1–1,024, the standalone range) by default; Log–log always shows the full range.
+    const canZoom = model.qMax > LAUNCH_EARLY_MAX;
+    const early = !refs.log && refs.range === 'early' && canZoom;
+    refs.rangeSeg.hidden = refs.log || !canZoom;
+    const bands = early ? launchLinearRange(all, state.c1, LAUNCH_EARLY_MAX) : all;
     launchChart.renderChart(refs.svg, bands.p50, {
       logScale: refs.log,
       target: { cost: t.value, perKg: t.displayValue, launch: t.q },
       bands,
-      calendar: { label: `Modeled calendar year (${LAUNCH_SCENARIOS[state.scenario]})`, ticks: launchYearTicks(model) },
+      calendar: { label: `Modeled calendar year (${RATE_LABELS[state.scenario]} production rate)`, ticks: launchYearTicks(model) },
     });
+    relabelThreshold(refs.svg);
     refs.chartUnits.textContent = '· $M per launch left · $/kg right (100 t payload)';
+    const shownTo = LAUNCH_EARLY_MAX.toLocaleString('en-US');
+    refs.rangeNote.textContent = early
+      ? `Showing launches 1–${shownTo} of ${model.qMax.toLocaleString('en-US')}.${t.q !== null && t.q > LAUNCH_EARLY_MAX ? ` The ${TECH_FMT.launch.cost(t.displayValue)} threshold is first reached at launch ${t.q.toLocaleString('en-US')}, beyond this range: choose Full range or Log–log to see it.` : ''}`
+      : '';
     const finalCost = model.endOfRange.cost;
     // Dashboard $/kg formatting ($87.50/kg) in the text this view writes; the vendored chart's own
     // target label keeps Launch's formatter.
@@ -251,7 +285,7 @@ function drawDetail(refs, model, state) {
       h('td', { text: r.launch === null ? 'Not reached' : r.launch.toLocaleString('en-US') }),
       h('td', { text: r.date ? `${r.date}${r.beyondRange ? ' †' : ''}` : '—' }))));
     const card = launchCards.whenCard({ result: t.q === null ? { status: t.status } : { status: 'reached', launch: t.q }, perKg: state.targetPerKg, date: t.year === null ? null : t.label, datesOn: true });
-    setDd(refs.targetQ, t.q === null ? card.value : `Launch ${t.q.toLocaleString('en-US')}`, t.beyondRange ? 'Target reached beyond displayed range' : '');
+    setDd(refs.targetQ, t.q === null ? card.value : `Launch ${t.q.toLocaleString('en-US')}`, t.beyondRange ? 'Threshold reached beyond displayed range' : '');
     setDd(refs.targetDate, t.year === null ? '—' : t.label);
     const sure = launchCards.sureCard({ whenOn: true, probability: model.probability.value, targetCost: t.value, startingCost: state.c1, maxLaunches: model.qMax });
     setDd(refs.prob, sure.value, sure.sub);
@@ -274,7 +308,7 @@ function drawDetail(refs, model, state) {
     logScale: refs.log,
     target: { cost: t.value, q: t.q, label: T.fmt.cost(t.value), qLabel: t.q === null ? '' : T.fmt.q(t.q) },
     bands,
-    calendar: { label: T.labels.xCalendar(T.SCENARIO_LABELS[state.scenario]), ticks: cadence.yearTicks(qMax, model.cadence, q0, state.startYear) },
+    calendar: { label: T.labels.xCalendar(`${RATE_LABELS[state.scenario]} production rate`), ticks: cadence.yearTicks(qMax, model.cadence, q0, state.startYear) },
     doublings: Array.from({ length: doublings + 1 }, (_, k) => q0 * 2 ** k),
     axes: {
       x: T.labels.x,
@@ -286,6 +320,7 @@ function drawDetail(refs, model, state) {
       toY2: (c) => T.perKg(c, wpk),
     },
   });
+  relabelThreshold(refs.svg);
   refs.chartUnits.textContent = T.labels.chartTitle(id === 'pv' ? wpk : state.kgPerKw);
   const lrModel = { c0, q0, lr: state.lr };
   const finalCost = model.endOfRange.cost;
@@ -296,7 +331,7 @@ function drawDetail(refs, model, state) {
     h('td', { text: r.q === null ? 'Not reached' : T.fmt.q(r.q) }),
     h('td', { text: r.date ? `${r.date}${r.beyondRange ? ' †' : ''}` : '—' }))));
   const card = cards.whenCard({ result: { status: t.status, q: t.q }, target: t.value, date: t.label });
-  setDd(refs.targetQ, t.q === null ? card.value : T.fmt.q(t.q), t.beyondRange ? 'Target reached beyond displayed range' : card.sub.startsWith('met') ? 'Met at start' : '');
+  setDd(refs.targetQ, t.q === null ? card.value : T.fmt.q(t.q), t.beyondRange ? 'Threshold reached beyond displayed range' : card.sub.startsWith('met') ? 'Met at start' : '');
   setDd(refs.targetDate, t.year === null ? '—' : t.label);
   const sure = cards.sureCard({ whenOn: true, probability: model.probability.value, target: t.value, c0, qMax });
   setDd(refs.prob, sure.value, sure.sub);

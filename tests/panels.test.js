@@ -10,7 +10,7 @@ test('Launch compact panel text at defaults (extended through 2041, Base: 50,000
     lr: '21.7%',
     endOfRange: 'End of range: $21.96/kg (by 2041)',
     from: 'from $1,000/kg',
-    target: 'Target $100/kg',
+    target: 'Cost threshold $100/kg',
     targetYear: 'mid 2030',
     targetNote: 'at launch 682',
     probability: '94% chance by launch 50,000',
@@ -23,7 +23,7 @@ test('Space PV and Laser probabilities use their standalone wording', () => {
   const z = panelText(make('laser'));
   assert.equal(z.probability, '76% chance by 1.02 GW');
   assert.equal(z.endOfRange, 'End of range: $3.22/W optical (by 2041)');
-  assert.equal(z.target, 'Target $5/W optical');
+  assert.equal(z.target, 'Cost threshold $5/W optical');
   assert.equal(z.targetYear, 'early 2037');
 });
 

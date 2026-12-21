@@ -18,7 +18,7 @@ const fmtIndex = (v) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
 export function tooltipRows(models, view, x) {
   const rows = Object.values(models).map((m) => {
     const f = TECH_FMT[m.id];
-    const target = `Target ${f.cost(m.target.displayValue)} · ${targetWhen(m)}`;
+    const target = `Threshold ${f.cost(m.target.displayValue)} · ${targetWhen(m)}`;
     return { ...row(m, f), target };
   });
   return { head: view === 'calendar' ? modeledDateLabel(x) : `${x.toFixed(1)} doublings`, rows };

@@ -7,6 +7,9 @@ import { attachTooltip } from './ui/tooltip.js';
 import { MODEL_DETAILS_HTML } from './ui/model-details.js';
 import { headlineText } from './ui/headline.js';
 import { horizonStatus } from './composite/series.js';
+import { chartNote } from './ui/chart-notes.js';
+import { RATE_LABELS, MILESTONE_SET_LABELS } from './ui/terms.js';
+import { infoButton, attachInfo } from './ui/info.js';
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
@@ -21,12 +24,7 @@ function renderChartArea() {
   const models = store.models();
   scales = renderComposite(svg, { models, view: state.view, focus: state.focus, compact: compactQuery.matches });
   tooltip.hide();
-  const notes = [];
-  if (state.view === 'doublings') {
-    notes.push('Each technology is measured from its own starting experience, so doublings do not map to a shared calendar year.');
-    if (Math.abs(models.pv.lr - models.laser.lr) < 0.0005) notes.push('Space PV and Laser have the same learning rate, so their curves coincide here; only their targets differ.');
-  }
-  $('composite-note').textContent = notes.join(' ');
+  $('composite-note').textContent = chartNote(models, state.view, [scales.x0, scales.x1]);
   const head = headlineText(models, state.targetSet);
   $('th-eyebrow').textContent = head.eyebrow;
   $('th-label').textContent = head.label;
@@ -35,7 +33,7 @@ function renderChartArea() {
   $('th-sub').textContent = head.sub.replace(' Component milestone, not a system-cost result.', '');
   // On phones the dates list is hidden, but which components miss 2041 always shows.
   $('targets-headline').classList.toggle('incomplete', head.value === '');
-  svg.setAttribute('aria-label', `Normalized cost index (100 = starting cost) for launch, Space PV and laser versus ${state.view === 'calendar' ? 'calendar year' : 'doublings of cumulative experience'}. Targets: ${Object.values(models).map((m) => `${m.label} ${horizonStatus(m) === 'after-horizon' ? 'not by 2041' : m.target.label}`).join('; ')}.`);
+  svg.setAttribute('aria-label', `Normalized cost index (100 = starting cost) for launch, Space PV and laser versus ${state.view === 'calendar' ? 'year' : 'doublings of cumulative production'}. Cost milestones: ${Object.values(models).map((m) => `${m.label} ${horizonStatus(m) === 'after-horizon' ? 'not by 2041' : m.target.label}`).join('; ')}.`);
 }
 
 function renderControls() {
@@ -45,9 +43,7 @@ function renderControls() {
   const scenario = globalScenario(state);
   for (const b of document.querySelectorAll('#scenario-seg button')) b.setAttribute('aria-pressed', String(b.dataset.scenario === scenario));
   $('scenario-mixed').hidden = ['conservative', 'base', 'aggressive'].includes(scenario);
-  const names = { conservative: 'Conservative', base: 'Base', aggressive: 'Aggressive', mixed: 'Mixed', custom: 'Custom' };
-  const targetNames = { nearterm: 'Near-term', stretch: 'Stretch', custom: 'Custom' };
-  $('settings-summary').textContent = `${state.view === 'calendar' ? 'Calendar' : 'Doublings'} · ${names[scenario] ?? 'Custom'} · ${targetNames[state.targetSet]}`;
+  $('settings-summary').textContent = `${state.view === 'calendar' ? 'Year' : 'Doublings'} · ${RATE_LABELS[scenario] ?? 'Custom'} · ${MILESTONE_SET_LABELS[state.targetSet]}`;
   for (const b of document.querySelectorAll('.tech-seg button')) b.setAttribute('aria-pressed', String(b.dataset.focus === (state.focus ?? 'all')));
   for (const b of document.querySelectorAll('#target-seg button')) b.setAttribute('aria-pressed', String(b.dataset.targetSet === state.targetSet));
 }
@@ -108,6 +104,8 @@ $('settings-toggle').addEventListener('click', () => {
 for (const b of document.querySelectorAll('#target-seg button')) b.addEventListener('click', () => store.set({ targetSet: b.dataset.targetSet }));
 
 $('model-details-body').innerHTML = MODEL_DETAILS_HTML;
+for (const slot of document.querySelectorAll('[data-info]')) slot.replaceWith(infoButton(slot.dataset.info, slot.dataset.infoLabel));
+attachInfo();
 store.subscribe(renderAll);
 let resizeFrame = 0;
 new ResizeObserver(() => {

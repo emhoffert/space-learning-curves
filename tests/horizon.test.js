@@ -41,7 +41,7 @@ test('Conservative Stretch: Laser crosses in late 2046, inside its experience ra
 test('Conservative Stretch headline names Laser and labels its post-2041 estimate as an extrapolation', () => {
   const { store } = at('stretch', 'conservative');
   const h = headlineText(store.models(), 'stretch');
-  assert.equal(h.label, 'Not all selected component targets are reached by 2041.');
+  assert.equal(h.label, 'Not all selected cost milestones are reached by 2041.');
   assert.equal(h.value, '');
   assert.equal(h.sub, 'Not reached by 2041: Laser (projected late 2046, after the 2041 horizon; extrapolated). Reached: Launch mid 2037 · Space PV mid 2040. Component milestone, not a system-cost result.');
 });
@@ -51,7 +51,7 @@ test('panels and tooltip do not present the post-2041 crossing as an ordinary ta
   const p = panelText(models.laser);
   assert.equal(p.targetYear, 'not by 2041');
   assert.equal(p.targetNote, 'projected late 2046 (after 2041, extrapolated)');
-  assert.equal(tooltipRows(models, 'calendar', 2035).rows[2].target, 'Target $7/W optical · not by 2041 (projected late 2046)');
+  assert.equal(tooltipRows(models, 'calendar', 2035).rows[2].target, 'Threshold $7/W optical · not by 2041 (projected late 2046)');
 });
 
 test('Conservative Near-term, Base and Aggressive keep ordinary milestones with markers', () => {

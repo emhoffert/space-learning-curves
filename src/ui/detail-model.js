@@ -67,6 +67,22 @@ export function launchMilestoneRows(model, targetPerKg, { findTargetLaunch, targ
   });
 }
 
+// Launch Linear "Early launches" range: launches 1..maxN of each band. Each band is one learning
+// rate's curve (cost = C1 n^b), so its value at exactly maxN is evaluated from that curve rather
+// than interpolated. bands: { p5, p25, p50, p75, p95 } of [{ n, cost }] with n ascending.
+export const LAUNCH_EARLY_MAX = 1024; // the standalone Launch simulator's range
+
+export function launchLinearRange(bands, c1, maxN = LAUNCH_EARLY_MAX) {
+  const cut = (pts) => {
+    const kept = pts.filter((p) => p.n <= maxN);
+    if (kept.length === pts.length || kept.at(-1).n === maxN) return kept;
+    const ref = pts.find((p) => p.n > 1);
+    const b = Math.log(ref.cost / c1) / Math.log(ref.n);
+    return [...kept, { n: maxN, cost: c1 * maxN ** b }];
+  };
+  return Object.fromEntries(Object.entries(bands).map(([k, pts]) => [k, cut(pts)]));
+}
+
 // The vendored Launch chart, cards and milestone table hard-code the standalone 100 t payload, so
 // the Launch detail is only drawn at that payload (see src/vendor/PROVENANCE.md).
 export function assertStandalonePayload(state) {

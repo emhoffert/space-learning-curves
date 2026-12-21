@@ -101,7 +101,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
       axes.append(el('line', { class: 'axis-line', x1: xs(d), x2: xs(d), y1: plotBottom, y2: plotBottom + 4 }));
       axes.append(el('text', { class: 'tick-label', x: xs(d), y: plotBottom + 17, 'text-anchor': 'middle' }, String(d)));
     }
-    const xt = compact ? 'Doublings of cumulative experience' : 'Doublings of cumulative experience (each technology from its own starting point)';
+    const xt = compact ? 'Doublings of cumulative production' : 'Doublings of cumulative production (each technology from its own starting point)';
     axes.append(el('text', { class: 'axis-title', x: (m.left + width - m.right) / 2, y: height - 6, 'text-anchor': 'middle' }, xt));
   }
 
@@ -134,11 +134,11 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
   const all = calendar ? allTargetsReached(list) : null;
   if (all && all.year <= x1) {
     guides.append(el('line', { class: 'all-targets', x1: xs(all.year), x2: xs(all.year), y1: plotTop, y2: plotBottom }));
-    guides.lastChild.append(el('title', {}, `All component targets reached · ${all.label}`));
+    guides.lastChild.append(el('title', {}, `All component cost milestones reached · ${all.label}`));
   }
   svg.append(guides);
 
-  // Bands, then medians, then endpoint caps and target markers, per technology.
+  // Bands, then medians, then cost-milestone markers, per technology.
   const order = focus ? [...list.filter((x) => x.id !== focus), focused] : list;
   for (const mod of order) {
     const s = seriesFor(mod, view, x1);
@@ -149,19 +149,13 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
       g.append(el('path', { class: 'band-inner', d: bandPath(s.bands.p75, s.bands.p25, xs, ys) }));
     }
     g.append(el('path', { class: 'median', d: linePath(s.median, xs, ys) }));
+    // No end caps: a curve simply stops where its modeled range ends (the note under the chart says where).
     const f = TECH_FMT[mod.id];
-    if (!s.clipped) {
-      const ex = xs(s.end.x);
-      const ey = ys(s.end.index);
-      const cap = el('line', { class: 'end-cap', x1: ex, x2: ex, y1: ey - 6, y2: ey + 6 });
-      cap.append(el('title', {}, `${mod.label}: end of modeled range, ${f.q(mod.qMax)}${calendar ? ` (${Math.floor(mod.endOfRange.year)})` : ''}`));
-      g.append(cap);
-    }
     const t = targetPoint(mod, view, x1);
     if (t && t.inRange) {
       const mk = marker(SHAPES[mod.id], xs(t.x), ys(t.index), compact ? 6 : 6.5);
       mk.setAttribute('class', 'target-marker');
-      mk.append(el('title', {}, `${mod.label} target ${f.cost(mod.target.displayValue)}: ${mod.target.status === 'start' ? 'met at start' : mod.target.label}`));
+      mk.append(el('title', {}, `${mod.label} cost milestone, threshold ${f.cost(mod.target.displayValue)}: ${mod.target.status === 'start' ? 'met at start' : mod.target.label}`));
       g.append(mk);
     }
     svg.append(g);
