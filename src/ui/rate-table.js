@@ -1,9 +1,14 @@
 // Low / Medium / High production-rate comparison, read from the model's own preset constants so it
 // cannot drift from the model. Shown in the Production rate ⓘ popover and in Model details.
 import { CADENCE_PRESETS } from '../vendor/launch/cadence.js';
-import { PRESETS as PV } from '../vendor/pv/tech/pv.js';
-import { PRESETS as LASER } from '../vendor/laser/tech/laser.js';
+import { PRESETS as PV, fmt as pvFmt } from '../vendor/pv/tech/pv.js';
+import { PRESETS as LASER, fmt as laserFmt } from '../vendor/laser/tech/laser.js';
 import { LAUNCH_TOTALS_2041 } from '../adapters/launch-cadence.js';
+import { cumulativeAt as pvCumulativeAt } from '../vendor/pv/core/cadence.js';
+import { cumulativeAt as laserCumulativeAt } from '../vendor/laser/core/cadence.js';
+import { defaultState } from '../adapters/index.js';
+import { laserStart } from '../adapters/laser.js';
+import { HORIZON_YEAR } from '../adapters/common.js';
 import { RATE_LABELS } from './terms.js';
 
 export const RATE_IDS = Object.freeze(['conservative', 'base', 'aggressive']);
@@ -11,18 +16,27 @@ const n = (v) => v.toLocaleString('en-US');
 const pct = (g) => `${Math.round(g * 100)}%`;
 const row = (label, f) => ({ label, values: RATE_IDS.map(f) });
 
+// Cumulative production at Jan 1 2041, computed exactly as the adapters do (including each
+// technology's starting cumulative production Q0), so it matches the panels' "by 211 GW".
+const PV_STATE = defaultState('pv');
+const LASER_STATE = defaultState('laser');
+const pvBy2041 = (k) => pvCumulativeAt(HORIZON_YEAR - PV_STATE.startYear, PV[k], PV_STATE.q0);
+const laserBy2041 = (k) => laserCumulativeAt(HORIZON_YEAR - LASER_STATE.startYear, LASER[k], laserStart(LASER_STATE).q0);
+
 export const RATE_GROUPS = Object.freeze([
   { tech: 'launch', name: 'Launch', rows: [
     row('Launches in 2027', (k) => n(CADENCE_PRESETS[k].firstYear)),
-    row('Total by 2041', (k) => n(LAUNCH_TOTALS_2041[k])),
+    row('Cumulative by 2041', (k) => n(LAUNCH_TOTALS_2041[k])),
   ] },
   { tech: 'pv', name: 'Space PV', rows: [
     row('Production in 2027', (k) => `${n(PV[k].first)} MW`),
     row('Growth per year', (k) => pct(PV[k].growth)),
+    row('Cumulative by 2041', (k) => pvFmt.q(pvBy2041(k))),
   ] },
   { tech: 'laser', name: 'Laser', rows: [
     row('Optical production in 2028', (k) => `${n(LASER[k].first)} MW`),
     row('Growth per year', (k) => pct(LASER[k].growth)),
+    row('Cumulative by 2041', (k) => laserFmt.q(laserBy2041(k))),
   ] },
 ]);
 

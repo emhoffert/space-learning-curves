@@ -123,10 +123,35 @@ try {
         }
         await b.evaluate(`${RP}.querySelector('.info-btn').click()`);
         const rpop = await b.evaluate(rstate);
-        if (!rpop.shown || !rpop.inside || rpop.cells !== 18 || rpop.active !== 'launch:base,launch:base,pv:base,pv:base,laser:base,laser:base' || !rpop.text.includes('1,050 MW') || !rpop.text.includes('100,000')) p.push(`rate info ${JSON.stringify(rpop)}`);
+        if (!rpop.shown || !rpop.inside || rpop.cells !== 24 || rpop.active !== 'launch:base,launch:base,pv:base,pv:base,pv:base,laser:base,laser:base,laser:base' || !rpop.text.includes('1,050 MW') || !rpop.text.includes('100,000')) p.push(`rate info ${JSON.stringify(rpop)}`);
         await b.shot(`${tag}-rate-info`, false);
         await b.evaluate(`${RP}.querySelector('.info-btn').click()`);
         if ((await b.evaluate(rstate)).shown) p.push('rate info did not close on a second click');
+        if (w > 600) {
+          // Keyboard: focus the icon, Enter opens, Escape closes with focus kept on the icon.
+          await b.evaluate(`${RP}.querySelector('.info-btn').focus()`);
+          await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13 });
+          await b.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+          await sleep(100);
+          if (!(await b.evaluate(rstate)).shown) p.push('rate info did not open with Enter');
+          await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+          if ((await b.evaluate(rstate)).shown || !(await b.evaluate(`document.activeElement === ${RP}.querySelector('.info-btn')`))) p.push('Escape did not close the rate info or lost focus');
+        } else {
+          // Touch: tap opens, a second tap closes, a tap elsewhere closes.
+          const tap = async (x, y) => {
+            await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+            await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            await sleep(200);
+          };
+          const c = await b.evaluate(`(() => { const r = ${RP}.querySelector('.info-btn').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+          await tap(c[0], c[1]);
+          if (!(await b.evaluate(rstate)).shown) p.push('rate info did not open on tap');
+          await tap(c[0], c[1]);
+          if ((await b.evaluate(rstate)).shown) p.push('rate info did not close on a second tap');
+          await tap(c[0], c[1]);
+          await tap(20, 60);
+          if ((await b.evaluate(rstate)).shown) p.push('rate info did not close on a tap elsewhere');
+        }
         if (opened) await b.evaluate("document.getElementById('settings-toggle').click()");
         if (await b.evaluate("document.querySelectorAll('#composite .right-axis').length")) p.push('right axis shown with All');
         if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers'); if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('near-term: expected one shared 2030 milestone band');

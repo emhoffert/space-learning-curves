@@ -85,4 +85,9 @@ export function attachInfo() {
     if (b.getAttribute('aria-expanded') === 'true') setOpen(b, false);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+  // Keyboard: Tab moving focus away from the icon closes its note.
+  document.addEventListener('focusout', (e) => {
+    const b = e.target.closest?.('.info-btn');
+    if (b && b.getAttribute('aria-expanded') === 'true' && !b.parentNode.contains(e.relatedTarget) && e.relatedTarget) setOpen(b, false);
+  });
 }

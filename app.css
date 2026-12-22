@@ -291,3 +291,9 @@ main.integrated {
 .rate-table tbody[data-tech='laser'] .rate-group th { color: var(--c-laser); }
 .rate-table td.active { background: color-mix(in srgb, var(--text) 8%, transparent); font-weight: 600; }
 @media (max-width: 600px) { .model-details .rate-table { font-size: 0.78rem; } }
+@media (max-width: 360px) {
+  .info-pop.has-table { padding: 8px; }
+  .info-pop .rate-table { font-size: 0.72rem; }
+  .info-pop .rate-table th, .info-pop .rate-table td { padding: 3px 3px; }
+  .info-pop .rate-table tbody th[scope='row'] { padding-left: 6px; }
+}
