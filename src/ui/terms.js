@@ -15,6 +15,7 @@ export const MILESTONE_SET_LABELS = Object.freeze({ nearterm: 'Near-term', stret
 // Explanations shown behind the ⓘ buttons.
 export const INFO = Object.freeze({
   milestones: "Illustrative cost thresholds used to explore when each technology might reach a specified cost under the model's assumptions. Not formal goals or forecasts.",
-  rate: 'Production rate determines how quickly cumulative production grows. Higher production generally accelerates modeled cost reductions.',
+  rate: 'Production rate determines how quickly cumulative production grows. Higher production generally accelerates modeled cost reductions. It moves only the dates, never the cost curve.',
   likely: 'Modeled probability of reaching the selected cost threshold within the applicable experience range, conditional on the assumed learning-rate uncertainty.',
 });
+

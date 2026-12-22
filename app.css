@@ -275,3 +275,25 @@ main.integrated {
 @media (max-width: 47.99rem) {
   .detail .chart-head { flex-direction: column; align-items: flex-start; }
 }
+
+/* v1.2.1: production-rate comparison (ⓘ popover and Model details) */
+.info-pop p { margin: 0; }
+.info-pop.has-table { max-width: min(380px, calc(100vw - 32px)); }
+.info-pop .rate-table { margin: 8px 0 0; font-size: 0.78rem; }
+.rate-table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.rate-table th, .rate-table td { padding: 3px 6px; text-align: left; vertical-align: top; }
+.rate-table td, .rate-table thead th[data-col] { text-align: right; white-space: nowrap; }
+.rate-table thead th { font-weight: 600; border-bottom: 1px solid var(--border); }
+.rate-table tbody th[scope='row'] { font-weight: 400; color: var(--muted); padding-left: 12px; }
+.rate-table .rate-group th { font-weight: 600; padding-top: 7px; }
+.rate-table tbody[data-tech='launch'] .rate-group th { color: var(--c-launch); }
+.rate-table tbody[data-tech='pv'] .rate-group th { color: var(--c-pv); }
+.rate-table tbody[data-tech='laser'] .rate-group th { color: var(--c-laser); }
+.rate-table td.active { background: color-mix(in srgb, var(--text) 8%, transparent); font-weight: 600; }
+@media (max-width: 600px) { .model-details .rate-table { font-size: 0.78rem; } }
+@media (max-width: 360px) {
+  .info-pop.has-table { padding: 8px; }
+  .info-pop .rate-table { font-size: 0.72rem; }
+  .info-pop .rate-table th, .info-pop .rate-table td { padding: 3px 3px; }
+  .info-pop .rate-table tbody th[scope='row'] { padding-left: 6px; }
+}
