@@ -10,6 +10,7 @@ import { horizonStatus } from './composite/series.js';
 import { chartNote } from './ui/chart-notes.js';
 import { RATE_LABELS, MILESTONE_SET_LABELS } from './ui/terms.js';
 import { infoButton, attachInfo } from './ui/info.js';
+import { markRateTables } from './ui/rate-table.js';
 
 const $ = (id) => document.getElementById(id);
 const store = createStore();
@@ -42,6 +43,7 @@ function renderControls() {
   $('view-doublings').setAttribute('aria-pressed', String(state.view === 'doublings'));
   const scenario = globalScenario(state);
   for (const b of document.querySelectorAll('#scenario-seg button')) b.setAttribute('aria-pressed', String(b.dataset.scenario === scenario));
+  markRateTables(Object.fromEntries(Object.entries(state.techs).map(([id, t]) => [id, t.scenario])));
   $('scenario-mixed').hidden = ['conservative', 'base', 'aggressive'].includes(scenario);
   $('settings-summary').textContent = `${state.view === 'calendar' ? 'Year' : 'Doublings'} · ${RATE_LABELS[scenario] ?? 'Custom'} · ${MILESTONE_SET_LABELS[state.targetSet]}`;
   for (const b of document.querySelectorAll('.tech-seg button')) b.setAttribute('aria-pressed', String(b.dataset.focus === (state.focus ?? 'all')));

@@ -1,9 +1,7 @@
 // Static Model details text for the integrated view.
-import { RATE_ROWS } from './terms.js';
+import { rateTableHTML } from './rate-table.js';
 
-const RATE_TABLE = `<table class="rate-table"><thead><tr><th scope="col">Production rate</th><th scope="col">Low</th><th scope="col">Medium</th><th scope="col">High</th></tr></thead><tbody>${
-  RATE_ROWS.map(([t, ...v]) => `<tr><th scope="row">${t}</th>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')
-}</tbody></table>`;
+const RATE_TABLE = rateTableHTML();
 
 export const MODEL_DETAILS_HTML = `
 <p class="note"><strong>Wright's Model.</strong> Each technology's cost falls by a fixed fraction, its learning rate, every time its cumulative production doubles: C = C₀ (Q / Q₀)^b with b = log₂(1 − learning rate), or C₁ × n^b per launch. This is an empirical relationship between cumulative production and cost, observed across many technologies, not a physical law. The learning rates (21.7% Launch, 20% Space PV, 20% Laser) are assumptions taken unchanged from each standalone simulator, not demonstrated future outcomes.</p>

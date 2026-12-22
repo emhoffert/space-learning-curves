@@ -106,13 +106,27 @@ try {
           await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
           if (!(await b.evaluate("document.querySelector('#lbl-targets').parentNode.querySelector('.info-pop').hidden"))) p.push('Escape did not close the info note');
         }
-        // Production rate ⓘ: lists each technology's Low / Medium / High presets, inside the viewport at every width.
+        // Production rate ⓘ: a comparison table from the presets, Medium highlighted for each
+        // technology, inside the viewport; desktop opens on hover and closes on moving away; a
+        // second click or tap closes it.
         const opened = await b.evaluate("(() => { const t = document.getElementById('settings-toggle'); if (t.offsetParent && t.getAttribute('aria-expanded') === 'false') { t.click(); return true; } return false; })()");
-        await b.evaluate("document.querySelector('#lbl-scenario').parentNode.querySelector('.info-btn').click()");
-        const rpop = await b.evaluate("(() => { const n = document.querySelector('#lbl-scenario').parentNode.querySelector('.info-pop'); const r = n.getBoundingClientRect(); return { shown: !n.hidden && r.width > 0, inside: r.left >= 0 && r.right <= innerWidth, lines: n.querySelectorAll('.info-line').length, text: n.textContent }; })()");
-        if (!rpop.shown || !rpop.inside || rpop.lines !== 4 || !rpop.text.includes('Space PV: 210 / 525 / 1,050 MW') || !rpop.text.includes('Laser: 0.2 / 2 / 10 MW optical')) p.push(`rate info ${JSON.stringify(rpop)}`);
+        const RP = "document.querySelector('#lbl-scenario').parentNode";
+        const rstate = `(() => { const n = ${RP}.querySelector('.info-pop'); const r = n.getBoundingClientRect(); return { shown: !n.hidden && r.width > 0, inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight + 400, cells: n.querySelectorAll('.rate-table td').length, active: [...n.querySelectorAll('td.active')].map((c) => c.dataset.tech + ':' + c.dataset.col).join(), text: n.textContent }; })()`;
+        if (w > 600) {
+          const c = await b.evaluate(`(() => { const r = ${RP}.querySelector('.info-btn').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+          await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c[0], y: c[1] });
+          await sleep(150);
+          if (!(await b.evaluate(rstate)).shown) p.push('rate info did not open on hover');
+          await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: h - 5 });
+          await sleep(150);
+          if ((await b.evaluate(rstate)).shown) p.push('rate info did not close when the mouse moved away');
+        }
+        await b.evaluate(`${RP}.querySelector('.info-btn').click()`);
+        const rpop = await b.evaluate(rstate);
+        if (!rpop.shown || !rpop.inside || rpop.cells !== 18 || rpop.active !== 'launch:base,launch:base,pv:base,pv:base,laser:base,laser:base' || !rpop.text.includes('1,050 MW') || !rpop.text.includes('100,000')) p.push(`rate info ${JSON.stringify(rpop)}`);
         await b.shot(`${tag}-rate-info`, false);
-        await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        await b.evaluate(`${RP}.querySelector('.info-btn').click()`);
+        if ((await b.evaluate(rstate)).shown) p.push('rate info did not close on a second click');
         if (opened) await b.evaluate("document.getElementById('settings-toggle').click()");
         if (await b.evaluate("document.querySelectorAll('#composite .right-axis').length")) p.push('right axis shown with All');
         if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers'); if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('near-term: expected one shared 2030 milestone band');
