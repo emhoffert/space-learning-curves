@@ -1,6 +1,6 @@
 // Small ⓘ explanations: a button that opens a short note beside it. Works by tap, click and
 // keyboard; one note is open at a time; a click elsewhere or Escape closes it.
-import { INFO } from './terms.js';
+import { INFO, INFO_LINES } from './terms.js';
 
 let count = 0;
 
@@ -15,7 +15,8 @@ export function infoButton(key, label) {
   button.setAttribute('aria-label', `About ${label}`);
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', id);
-  button.title = INFO[key];
+  const lines = INFO_LINES[key] ?? [];
+  button.title = [INFO[key], ...lines].join('\n');
   button.textContent = 'i';
   const note = document.createElement('span');
   note.className = 'info-pop';
@@ -23,6 +24,12 @@ export function infoButton(key, label) {
   note.setAttribute('role', 'note');
   note.hidden = true;
   note.textContent = INFO[key];
+  for (const line of lines) {
+    const l = document.createElement('span');
+    l.className = 'info-line';
+    l.textContent = line;
+    note.append(l);
+  }
   wrap.append(button, note);
   return wrap;
 }

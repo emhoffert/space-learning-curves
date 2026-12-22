@@ -106,6 +106,14 @@ try {
           await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
           if (!(await b.evaluate("document.querySelector('#lbl-targets').parentNode.querySelector('.info-pop').hidden"))) p.push('Escape did not close the info note');
         }
+        // Production rate ⓘ: lists each technology's Low / Medium / High presets, inside the viewport at every width.
+        const opened = await b.evaluate("(() => { const t = document.getElementById('settings-toggle'); if (t.offsetParent && t.getAttribute('aria-expanded') === 'false') { t.click(); return true; } return false; })()");
+        await b.evaluate("document.querySelector('#lbl-scenario').parentNode.querySelector('.info-btn').click()");
+        const rpop = await b.evaluate("(() => { const n = document.querySelector('#lbl-scenario').parentNode.querySelector('.info-pop'); const r = n.getBoundingClientRect(); return { shown: !n.hidden && r.width > 0, inside: r.left >= 0 && r.right <= innerWidth, lines: n.querySelectorAll('.info-line').length, text: n.textContent }; })()");
+        if (!rpop.shown || !rpop.inside || rpop.lines !== 4 || !rpop.text.includes('Space PV: 210 / 525 / 1,050 MW') || !rpop.text.includes('Laser: 0.2 / 2 / 10 MW optical')) p.push(`rate info ${JSON.stringify(rpop)}`);
+        await b.shot(`${tag}-rate-info`, false);
+        await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        if (opened) await b.evaluate("document.getElementById('settings-toggle').click()");
         if (await b.evaluate("document.querySelectorAll('#composite .right-axis').length")) p.push('right axis shown with All');
         if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers'); if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('near-term: expected one shared 2030 milestone band');
         if (w < 600) {
