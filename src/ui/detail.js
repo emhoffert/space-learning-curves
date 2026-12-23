@@ -6,9 +6,11 @@ import * as launchChart from '../vendor/launch/chart.js';
 import * as launchCards from '../vendor/launch/cards.js';
 import { CADENCE_LIMITS, modeledDateLabel } from '../vendor/launch/cadence.js';
 import { RATE_LABELS, INFO } from './terms.js';
-import { launchLinearRange, LAUNCH_EARLY_MAX } from './detail-model.js';
+import { launchLinearRange, LAUNCH_EARLY_MAX, calendarAxisLabel } from './detail-model.js';
 import { exponentFromLearningRate, findTargetLaunch, targetLaunchCost } from '../vendor/launch/model.js';
 import { TECH_FMT } from './format.js';
+import { likelyText, endOfRangeText, chartSummary } from './mobile.js';
+import { infoButton } from './info.js';
 import { formatCost, formatCostPerKg, formatPercent } from '../vendor/launch/format.js';
 import * as pvChart from '../vendor/pv/ui/chart.js';
 import * as pvCards from '../vendor/pv/ui/cards.js';
@@ -68,6 +70,9 @@ const FIELDS = {
 const NAMES = { launch: 'Launch', pv: 'Space PV', laser: 'Laser' };
 
 // Shown under "Open full simulator": the dashboard's range runs to at least Jan 1 2041.
+// Phones: the range note above, said once inside the component's Model details instead.
+export const PHONE_SCOPE_NOTE = 'Modeled scenarios, not forecasts. Dashboard and standalone simulator horizons may differ.';
+
 export const RANGE_NOTE = 'This dashboard runs each range to at least January 1, 2041; the full simulator uses its own default range, so end-of-range values can differ.';
 
 const MODEL_NOTES = {
@@ -97,11 +102,11 @@ function readValue(id, state, f) {
 
 const clean = (v) => String(parseFloat(Number(v).toPrecision(6)));
 
-export function buildDetail(container, id, { theme, onEdit, getState }) {
+export function buildDetail(container, id, { theme, onEdit, getState, compact = false, phone = false }) {
   container.replaceChildren();
   container.className = `detail s-${id}`;
   // Log–log by default: Launch now spans up to 100,000 launches, which a linear axis squeezes into one corner.
-  const refs = { id, inputs: [], log: true };
+  const refs = { id, inputs: [], log: true, phone };
   const message = h('p', { class: 'message', role: 'status', 'aria-live': 'polite' });
   refs.message = message;
 
@@ -131,18 +136,19 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   const sd = numberField({ key: 'sd', label: 'Learning-rate uncertainty (± percentage points, 1σ)', min: 0, max: 20, pct: true }, 'd');
 
   const core = h('section', { class: 'core', 'aria-label': `${NAMES[id]} inputs` },
-    h('h3', { class: 'section-title', text: 'How does cost fall?' }),
+    h('h3', { class: 'section-title', text: phone ? 'Cost learning' : 'How does cost fall?' }),
     h('div', { class: 'field' }, h('label', { for: 'd-lr', text: 'Expected learning rate (%)' }), h('div', { class: 'paired' }, lrRange, lrNumber)));
+  const startFields = [];
   if (id === 'laser') {
     const sp = h('select', { id: 'd-startingPoint' },
       ...[['narrow', 'Narrow: $100/W at 0.01 MW'], ['base', 'Base: $30/W at 1 MW'], ['broad', 'Broad: $10/W at 10 MW'], ['custom', 'Custom']].map(([v, t]) => h('option', { value: v, text: t })));
     sp.addEventListener('change', () => onEdit(detailEdit(id, getState(), 'startingPoint', sp.value)));
     refs.startingPoint = sp;
-    core.append(h('div', { class: 'field' }, h('label', { for: sp.id, text: 'Starting point (C₀ and Q₀ together)' }), sp));
+    startFields.push(h('div', { class: 'field' }, h('label', { for: sp.id, text: 'Starting point (C₀ and Q₀ together)' }), sp));
   }
-  for (const f of FIELDS[id].core) core.append(numberField(f, 'd'));
+  for (const f of FIELDS[id].core) startFields.push(numberField(f, 'd'));
   if (id === 'launch') {
-    core.append(h('dl', { class: 'readouts' }, h('div', {}, h('dt', { text: 'Payload to orbit' }), h('dd', { text: '100 t (standalone assumption)' }))));
+    startFields.push(h('dl', { class: 'readouts' }, h('div', {}, h('dt', { text: 'Payload to orbit' }), h('dd', { text: '100 t (standalone assumption)' }))));
   }
 
   // Scenario controls.
@@ -150,10 +156,19 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   scenario.addEventListener('change', () => onEdit(detailEdit(id, getState(), 'scenario', scenario.value)));
   refs.scenario = scenario;
   const whenFields = FIELDS[id].when.map((f) => numberField(f, 'd'));
-  core.append(h('h3', { class: 'section-title', text: 'Cost threshold and production rate' }), ...whenFields);
-  core.append(h('div', { class: 'field' }, h('label', { for: scenario.id, text: id === 'launch' ? 'Production rate (launch cadence)' : 'Production rate' }), scenario));
-  for (const f of FIELDS[id].cadence) core.append(numberField(f, 'd'));
-  core.append(sd, message);
+  const scenarioField = h('div', { class: 'field' }, h('label', { for: scenario.id, text: id === 'launch' ? 'Production rate (launch cadence)' : 'Production rate' }), scenario);
+  const cadenceFields = FIELDS[id].cadence.map((f) => numberField(f, 'd'));
+  const thresholdTitle = h('h3', { class: 'section-title', text: 'Cost threshold and production rate' });
+  if (compact) {
+    // Phones: the main choices first; starting assumptions, cadence numbers and uncertainty behind one disclosure.
+    const advanced = h('details', { class: 'disclosure advanced-inputs' },
+      h('summary', { text: 'Advanced inputs' }),
+      h('p', { class: 'small muted', text: id === 'launch' ? 'Starting cost, first-year launches, growth and learning-rate uncertainty.' : 'Starting cost and experience, first-year production, growth and learning-rate uncertainty.' }),
+      ...startFields, ...cadenceFields, sd);
+    core.append(thresholdTitle, ...whenFields, scenarioField, advanced, message);
+  } else {
+    core.append(...startFields, thresholdTitle, ...whenFields, scenarioField, ...cadenceFields, sd, message);
+  }
 
   // Chart.
   const svg = h('svg', { id: 'chart', role: 'img', 'aria-label': `${NAMES[id]} learning curve` });
@@ -179,9 +194,11 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   refs.strip = h('p', { class: 'milestone-strip' });
   refs.rangeNote = h('p', { class: 'small muted range-note' });
   refs.chartUnits = h('span', { class: 'muted' });
-  const chartPanel = h('section', { class: 'chart-panel', 'aria-label': `${NAMES[id]} learning curve` },
-    h('div', { class: 'chart-head' }, h('p', { class: 'chart-title' }, `${NAMES[id]} learning curve `, refs.chartUnits), controls),
-    svg, refs.rangeNote, refs.strip);
+  const chartHead = h('div', { class: 'chart-head' }, h('p', { class: 'chart-title' }, `${NAMES[id]} learning curve `, refs.chartUnits), controls);
+  // Phones: the chart comes first, with its scale switch and one summary line beneath it.
+  const chartPanel = phone
+    ? h('section', { class: 'chart-panel', 'aria-label': `${NAMES[id]} learning curve` }, svg, controls, refs.rangeNote, refs.strip)
+    : h('section', { class: 'chart-panel', 'aria-label': `${NAMES[id]} learning curve` }, chartHead, svg, refs.rangeNote, refs.strip);
 
   // When? and How sure?
   const dd = () => h('dd');
@@ -204,15 +221,41 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
     h('dl', { class: 'readouts' }, h('div', { class: 'mc-probability' }, h('dt', { text: 'Probability of reaching the cost threshold' }), refs.prob)),
     h('p', { class: 'small muted', text: `${INFO.likely} Bands show 10,000 simulated learning rates. Not a forecast, and not confidence in a particular date.` }));
   const details = h('details', { class: 'disclosure' }, h('summary', { text: 'Model details' }),
+    ...(phone ? [h('p', { class: 'note', text: PHONE_SCOPE_NOTE })] : []),
     h('p', { class: 'note', text: MODEL_NOTES[id] }),
     h('dl', { class: 'readouts' },
       h('div', {}, h('dt', { text: 'Progress ratio' }), refs.progress),
       h('div', {}, h('dt', { text: 'Exponent b' }), refs.exp),
       h('div', {}, h('dt', { text: id === 'laser' ? 'Electrical in / waste heat per kW optical' : id === 'pv' ? 'Cost per kg at end of range' : 'Cost per launch at end of range' }), refs.extra)));
-  const deeper = h('aside', { class: 'deeper', 'aria-label': `${NAMES[id]} analysis` }, when, sure, details);
+  // Phones: the milestone table and the uncertainty explanation are closed sections.
+  const fold = (section, title) => {
+    section.querySelector('.editor-head').remove();
+    section.removeAttribute('aria-labelledby');
+    section.setAttribute('aria-label', title);
+    return h('details', { class: 'disclosure m-more' }, h('summary', { text: title }), section);
+  };
+  const deeper = phone
+    ? h('aside', { class: 'deeper', 'aria-label': `${NAMES[id]} analysis` }, fold(when, 'Milestone progression'), fold(sure, 'Uncertainty bands'), details)
+    : h('aside', { class: 'deeper', 'aria-label': `${NAMES[id]} analysis` }, when, sure, details);
 
   const link = h('a', { href: detailConfig(id, theme).simulatorUrl, target: '_blank', rel: 'noopener', text: 'Open full simulator ↗' });
   refs.link = link;
+  if (phone) {
+    // Phones: chart, key results, inputs, then the closed sections; the screen header names the
+    // technology, so the simulator link and range note close the screen instead of opening it.
+    const keyCard = (label, extra) => {
+      const value = h('span', { class: 'm-key-value' });
+      const sub = h('span', { class: 'm-key-sub' });
+      return { node: h('div', { class: 'm-key' }, h('span', { class: 'm-key-label' }, label, ...extra), value, sub), value, sub };
+    };
+    refs.likely = keyCard('How likely', [infoButton('likely', `${NAMES[id]} probability`)]);
+    refs.endKey = keyCard('End of range', []);
+    const keys = h('div', { class: 'm-keys' }, refs.likely.node, refs.endKey.node);
+    container.append(
+      h('div', { class: 'detail-grid' }, chartPanel, keys, core, deeper),
+      h('div', { class: 'detail-head' }, link));
+    return refs;
+  }
   container.append(
     h('div', { class: 'detail-head' }, h('h2', { text: `${NAMES[id]}: detailed learning analysis` }), link),
     h('p', { class: 'small muted range-diff', text: RANGE_NOTE }),
@@ -239,6 +282,12 @@ export function updateDetail(refs, model, state) {
     if (f.key === 'growth') input.placeholder = v === null ? 'S-curve preset' : '';
     input.removeAttribute('aria-invalid');
   }
+  if (refs.phone) {
+    const l = likelyText(model);
+    const e = endOfRangeText(model);
+    refs.likely.value.textContent = l.value; refs.likely.sub.textContent = l.sub;
+    refs.endKey.value.textContent = e.value; refs.endKey.sub.textContent = e.sub;
+  }
   refs.redraw = () => drawDetail(refs, model, state);
   refs.redraw();
 }
@@ -249,6 +298,58 @@ function relabelThreshold(svg) {
     const s = node.textContent;
     if (s.startsWith('Target first met')) node.textContent = s.replace('Target first met', 'Threshold first reached');
     else if (s.startsWith('Target ')) node.textContent = s.replace('Target ', 'Threshold ');
+  }
+}
+
+// Phones: Launch axis titles name their units plainly (Launch cost in $M; $/kg to orbit at 100 t).
+function relabelLaunchAxes(svg) {
+  for (const node of svg.querySelectorAll('text.axis-title')) {
+    if (node.textContent === 'Cost per launch ($M)') node.textContent = 'Launch cost ($M)';
+    else if (node.textContent === 'Cost per kg ($/kg, 100 t payload)') node.textContent = '$/kg to orbit (100 t payload)';
+  }
+}
+
+// Phones: the Laser chart drops its secondary $/kg axis. The vendored chart always draws it in a
+// fixed right margin, so it is drawn wider than its panel (which clips that margin) and the axis
+// labels are removed. Nothing else is rescaled.
+export const LASER_Y2_CLIP = 48;
+function dropSecondaryAxis(svg) {
+  const width = svg.viewBox.baseVal?.width || svg.getBoundingClientRect().width;
+  const right = width - LASER_Y2_CLIP;
+  for (const node of [...svg.querySelectorAll('text')]) {
+    const rotated = /rotate\(90\)/.test(node.getAttribute('transform') ?? '');
+    if (rotated || (+node.getAttribute('x') > right - 24 && node.getAttribute('text-anchor') !== 'middle')) node.remove();
+  }
+}
+
+// Keeps centred axis titles inside the visible part of a phone chart (the Laser chart is clipped
+// on the right): a title that would run past the edge moves left just enough. Only labels move.
+function keepTitlesInside(svg, clip) {
+  const box = svg.getBoundingClientRect();
+  const right = box.right - clip - 2;
+  for (const node of svg.querySelectorAll('text.axis-title[text-anchor="middle"]:not([transform])')) {
+    const r = node.getBoundingClientRect();
+    const over = Math.min(r.right - right, r.left - box.left - 2);
+    if (r.right > right && over > 0) node.setAttribute('x', String(+node.getAttribute('x') - over));
+  }
+}
+
+// Narrow phone charts: hide any centred axis tick label that would overlap the previous one in its
+// row (e.g. Launch's log axis at 320px). Only labels are hidden; the chart itself is unchanged.
+function thinTickLabels(svg) {
+  const rows = new Map();
+  for (const t of svg.querySelectorAll('text[text-anchor="middle"]')) {
+    if (!t.classList.contains('tick-label') && !t.closest('.tick, .x-axis')) continue;
+    const y = t.getAttribute('y');
+    if (!rows.has(y)) rows.set(y, []);
+    rows.get(y).push(t);
+  }
+  for (const labels of rows.values()) {
+    let last = -Infinity;
+    for (const { t, r } of labels.map((t) => ({ t, r: t.getBoundingClientRect() })).sort((a, b) => a.r.left - b.r.left)) {
+      if (r.left < last + 4) t.style.display = 'none';
+      else last = r.right;
+    }
   }
 }
 
@@ -269,9 +370,11 @@ function drawDetail(refs, model, state) {
       logScale: refs.log,
       target: { cost: t.value, perKg: t.displayValue, launch: t.q },
       bands,
-      calendar: { label: `Modeled calendar year (${RATE_LABELS[state.scenario]} production rate)`, ticks: launchYearTicks(model) },
+      calendar: { label: calendarAxisLabel(RATE_LABELS[state.scenario], refs.svg.getBoundingClientRect().width), ticks: launchYearTicks(model) },
     });
     relabelThreshold(refs.svg);
+    if (refs.phone) relabelLaunchAxes(refs.svg);
+    thinTickLabels(refs.svg);
     refs.chartUnits.textContent = '· $M per launch left · $/kg right (100 t payload)';
     const shownTo = LAUNCH_EARLY_MAX.toLocaleString('en-US');
     refs.rangeNote.textContent = early
@@ -281,7 +384,7 @@ function drawDetail(refs, model, state) {
     // Dashboard $/kg formatting ($87.50/kg) in the text this view writes; the vendored chart's own
     // target label keeps Launch's formatter.
     const perKgText = TECH_FMT.launch.cost;
-    refs.strip.textContent = launchCards.milestoneStrip({ c1: state.c1, lr: state.lr, maxLaunches: model.qMax, finalCost, perKg: state.targetPerKg })
+    refs.strip.textContent = refs.phone ? chartSummary(model) : launchCards.milestoneStrip({ c1: state.c1, lr: state.lr, maxLaunches: model.qMax, finalCost, perKg: state.targetPerKg })
       .replace(formatCostPerKg(state.targetPerKg), perKgText(state.targetPerKg));
     const rows = launchMilestoneRows(model, state.targetPerKg, { findTargetLaunch, targetLaunchCost, modeledDateLabel });
     refs.rows.replaceChildren(...rows.map((r) => h('tr', { class: r.isTarget ? 'calendar-target' : '' },
@@ -308,12 +411,16 @@ function drawDetail(refs, model, state) {
   const { q0, qMax, c0 } = model;
   // Whole doublings inside the range only (the dashboard range can end between doublings).
   const doublings = Math.floor(Math.log2(qMax / q0) + 1e-9);
+  // Phones: Laser is drawn wider than its panel so the $/kg margin falls outside it (see dropSecondaryAxis).
+  const clipY2 = refs.phone && id === 'laser';
+  refs.svg.style.width = clipY2 ? `calc(100% + ${LASER_Y2_CLIP}px)` : '';
+  refs.svg.style.maxWidth = clipY2 ? 'none' : '';
   // Options built as in the sibling's own main.js.
   chart.renderChart(refs.svg, bands.p50, {
     logScale: refs.log,
     target: { cost: t.value, q: t.q, label: T.fmt.cost(t.value), qLabel: t.q === null ? '' : T.fmt.q(t.q) },
     bands,
-    calendar: { label: T.labels.xCalendar(`${RATE_LABELS[state.scenario]} production rate`), ticks: cadence.yearTicks(qMax, model.cadence, q0, state.startYear) },
+    calendar: { label: calendarAxisLabel(RATE_LABELS[state.scenario], refs.svg.getBoundingClientRect().width), ticks: cadence.yearTicks(qMax, model.cadence, q0, state.startYear) },
     doublings: Array.from({ length: doublings + 1 }, (_, k) => q0 * 2 ** k),
     axes: {
       x: T.labels.x,
@@ -326,10 +433,14 @@ function drawDetail(refs, model, state) {
     },
   });
   relabelThreshold(refs.svg);
+  if (clipY2) { dropSecondaryAxis(refs.svg); keepTitlesInside(refs.svg, LASER_Y2_CLIP); }
+  // Phones: the Laser threshold label names its unit ($/W optical), as everywhere else on the phone.
+  if (clipY2) for (const n of refs.svg.querySelectorAll('text')) if (/^Threshold \$[0-9.,]+\/W$/.test(n.textContent)) n.textContent = `${n.textContent.slice(10)} optical`;
+  thinTickLabels(refs.svg);
   refs.chartUnits.textContent = T.labels.chartTitle(id === 'pv' ? wpk : state.kgPerKw);
   const lrModel = { c0, q0, lr: state.lr };
   const finalCost = model.endOfRange.cost;
-  refs.strip.textContent = cards.milestoneStrip({ model: lrModel, qMax, finalCost, target: t.value });
+  refs.strip.textContent = refs.phone ? chartSummary(model) : cards.milestoneStrip({ model: lrModel, qMax, finalCost, target: t.value });
   const rows = cadence.milestoneRows({ model: lrModel, cadence: model.cadence, startYear: state.startYear, qMax, ladder: T.LADDER, target: t.value });
   refs.rows.replaceChildren(...rows.map((r) => h('tr', { class: r.isTarget ? 'calendar-target' : '' },
     h(r.isTarget ? 'th' : 'td', { text: T.fmt.cost(r.value) }),

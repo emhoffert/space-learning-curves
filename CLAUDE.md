@@ -1,4 +1,6 @@
-# Space Learning Curves (integrated dashboard)
+# Space Power Cost Learning (repo: space-learning-curves)
+
+App name: **Space Power Cost Learning** (title, `<title>`, both themes). Avoid "Integrated" in the name: it compares component learning models, not integrated system costs.
 
 Browser-only dashboard that overlays the Launch, Space PV and Laser Wright's-law simulators on one normalized cost index (100 = each technology's own starting cost). Vanilla ES modules, no dependencies, no build step. Fourth member of the family: `../launch-learning-curve`, `../space-pv-learning-curve`, `../laser-learning-curve`. Stanford SSL theme: `?theme=ssl`.
 
@@ -17,6 +19,7 @@ Browser-only dashboard that overlays the Launch, Space PV and Laser Wright's-law
 - **Targets:** Near-term ($100/kg, $3/W, $15/W optical, all in 2030 within ~6 months at Base) is the app default; Stretch is $35/kg, $1.50/W, $7/W optical (Option A, aligned within ~5 months at Base); editing any target switches to Custom (`src/targets.js`, `src/state.js`).
 - **Probabilities keep standalone semantics**: reached by the end of the range. No combined or system probability.
 - **Phase 1 shows no system economics**: no LCOE, ¢/kWh, $/kW delivered or Cost Advantage Year.
+- **Phones (v1.3.0, below 48rem):** results-first overview (`src/ui/mobile.js` text; `#m-result`, rows from the panels' row buttons, Settings `<dialog id=m-sheet>` that borrows `.composite-controls` while open). A row opens the focused detail screen `#m-screen` (one history entry; Back restores scroll and focus), built by `buildDetail(..., { phone: true })`: chart, key results, inputs, closed sections. Narrow tablets (48–61rem) keep the accordion cards; desktop is unchanged. `tools/browser-check.mjs` checks 320/375/390/430, the sheet, the detail screens and axis ratios.
 - **Launch payload** is `payloadTonnes` (default 100) in the adapter. There is no UI control until the standalone Launch update is re-vendored, because the vendored Launch chart and cards hard-code 100 t.
 - **No Stanford logos.** Keep the "not an official Stanford page" footer.
 

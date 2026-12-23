@@ -90,3 +90,9 @@ export function assertStandalonePayload(state) {
     throw new Error(`Launch detail uses the standalone 100 t payload; got ${state.payloadTonnes} t`);
   }
 }
+
+// Top calendar-axis title for the expanded chart: the full wording, or a shorter one on narrow
+// phone charts where the full title would be cut off.
+export function calendarAxisLabel(rateLabel, width) {
+  return width < 360 ? `Modeled year (${rateLabel} rate)` : `Modeled calendar year (${rateLabel} production rate)`;
+}
