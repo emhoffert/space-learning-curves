@@ -410,6 +410,24 @@ main.integrated {
   .m-screen > .detail > .detail-head a { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
   .m-screen > .detail > .range-diff { margin: 0; padding: 0; }
 }
+/* Standalone theme on phones: a lighter type scale (the system font at 700 reads much heavier than
+   the SSL theme's serif at 500/600). Sizes and weights only; touch targets are unchanged. */
+@media (max-width: 47.99rem) {
+  :root:not([data-theme='ssl']) .composite-head h1 { font-size: 1.3125rem; font-weight: 600; letter-spacing: -0.01em; }
+  :root:not([data-theme='ssl']) .composite-head .purpose { font-size: 0.875rem; }
+  :root:not([data-theme='ssl']) .m-ms button { font-size: 0.9375rem; }
+  :root:not([data-theme='ssl']) .m-result-label { font-size: 0.9375rem; }
+  :root:not([data-theme='ssl']) .m-result-value { font-size: 2.125rem; font-weight: 600; letter-spacing: -0.02em; }
+  :root:not([data-theme='ssl']) .tech-panels .row-summary .row-name { font-weight: 550; }
+  :root:not([data-theme='ssl']) .row-summary .row-meta .row-threshold { font-weight: 500; }
+  :root:not([data-theme='ssl']) .row-summary .row-meta .row-date { font-weight: 400; }
+  :root:not([data-theme='ssl']) .m-chart-title { font-size: 1rem; }
+  :root:not([data-theme='ssl']) #composite .axis-title,
+  :root:not([data-theme='ssl']) .m-screen #chart .axis-title { font-size: 12px; font-weight: 500; }
+  :root:not([data-theme='ssl']) .m-screen-head h2 { font-size: 1.5rem; font-weight: 600; }
+  :root:not([data-theme='ssl']) .m-screen-sub { font-size: 1rem; }
+  :root:not([data-theme='ssl']) .m-key-value { font-size: 1.375rem; font-weight: 600; }
+}
 @keyframes m-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .m-screen:not([hidden]) { animation: none; } }
 /* Very narrow phones: the name column takes its own width so names stay on one line. */
