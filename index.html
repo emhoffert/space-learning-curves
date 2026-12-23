@@ -32,12 +32,32 @@
       <span class="burger" aria-hidden="true">☰</span>
     </div>
     <main class="integrated">
+      <!-- Phones: one technology's analysis as its own screen (the overview is hidden meanwhile). -->
+      <section class="m-screen" id="m-screen" aria-labelledby="m-screen-title" hidden>
+        <header class="m-screen-head">
+          <button type="button" class="m-back" id="m-back"><span aria-hidden="true">‹</span> All technologies</button>
+          <h2 id="m-screen-title" tabindex="-1"></h2>
+          <p class="m-screen-sub"><span id="m-screen-threshold"></span> · <span id="m-screen-date"></span></p>
+          <p class="m-screen-rate" id="m-screen-rate"></p>
+        </header>
+      </section>
       <section class="chart-panel composite-panel" aria-labelledby="composite-title">
         <header class="composite-head">
           <p class="eyebrow">Tools · Space energy economics</p>
           <h1 id="composite-title"><span class="title-long">Launch, Space PV &amp; Laser: Integrated Cost Learning</span><span class="title-short">Integrated Cost Learning</span></h1>
           <p class="subtitle">Modeled cost trajectories for space launch, photovoltaics and lasers, with illustrative cost milestones and uncertainty.</p>
+          <p class="purpose phone-only" id="purpose"></p>
         </header>
+        <!-- Phones: the milestone set and Settings; the full controls open in a bottom sheet. -->
+        <div class="m-bar phone-only">
+          <div class="seg m-ms" role="group" aria-label="Cost milestones">
+            <button type="button" data-m-set="nearterm" aria-pressed="true">Near-term</button>
+            <button type="button" data-m-set="stretch" aria-pressed="false">Stretch</button>
+            <button type="button" data-m-set="custom" aria-pressed="false" hidden>Custom</button>
+          </div>
+          <button type="button" class="m-settings" id="m-settings" aria-haspopup="dialog" aria-controls="m-sheet"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5h8M15 5h2M3 10h2M9 10h8M3 15h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/><circle cx="13" cy="5" r="2" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="7" cy="10" r="2" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="15" cy="15" r="2" stroke="currentColor" stroke-width="1.7" fill="none"/></svg><span>Settings</span></button>
+        </div>
+        <button type="button" class="m-state phone-only" id="m-state" aria-haspopup="dialog" aria-controls="m-sheet" hidden></button>
         <div class="composite-controls">
           <div class="ctl-group">
             <span class="ctl-label" id="lbl-show">Show</span>
@@ -81,8 +101,17 @@
           <span class="th-label" id="th-label"></span>
           <span class="th-value" id="th-value"></span>
           <span class="th-sub" id="th-sub"></span>
-          <ul class="th-dates" id="th-dates" aria-label="Component milestone dates"></ul>
           <span class="th-note" id="th-note">Component milestone, not a system-cost result.</span>
+        </div>
+        <div class="m-result phone-only" id="m-result">
+          <div class="m-result-head"><p class="m-result-label" id="m-label"></p><span data-info="milestones" data-info-label="cost thresholds"></span></div>
+          <p class="m-result-value" id="m-value"></p>
+          <p class="m-result-missing" id="m-missing"></p>
+          <p class="m-result-rate" id="m-rate"></p>
+        </div>
+        <p class="m-disclaimer phone-only" id="m-disclaimer"></p>
+        <div class="m-caption phone-only">
+          <h2 class="m-chart-title">Cost trajectories</h2><span data-info="trajectories" data-info-label="cost trajectories"></span>
         </div>
         <div class="composite-wrap">
           <svg id="composite" role="img" aria-label="Normalized cost index for launch, Space PV and laser versus year"></svg>
@@ -91,7 +120,9 @@
         <p class="note composite-note" id="composite-note"></p>
       </section>
 
-      <section class="tech-panels" id="panels" aria-label="Technologies"></section>
+      <section class="tech-panels" id="panels" aria-label="Technologies">
+        <div class="m-cols phone-only" aria-hidden="true"><span></span><span>Cost threshold</span><span>Modeled date</span><span></span></div>
+      </section>
 
       <section class="detail" id="detail" aria-live="polite" hidden></section>
 
@@ -105,6 +136,11 @@
         <div id="model-details-body"></div>
       </details>
     </main>
+    <dialog class="m-sheet" id="m-sheet" aria-labelledby="m-sheet-title">
+      <div class="m-grip" aria-hidden="true"></div>
+      <div class="m-sheet-head"><h2 id="m-sheet-title">Chart settings</h2><button type="button" class="m-done" id="m-done">Done</button></div>
+      <div id="m-sheet-body"></div>
+    </dialog>
     <footer class="inst-footer"><span>Prototype prepared for the Sustainable Solutions Lab · not an official Stanford page</span><span>Modeled costs and dates, not forecasts</span></footer>
     <p class="site-footer small muted">Modeled costs and dates, not forecasts. Not an official Stanford page.</p>
 

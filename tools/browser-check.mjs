@@ -18,7 +18,11 @@ const CHECK = `(() => {
   for (const sel of ['#composite', '#chart']) {
     const svg = document.querySelector(sel);
     if (!svg || svg.closest('[hidden]')) continue;
-    const sb = svg.getBoundingClientRect();
+    const full = svg.getBoundingClientRect();
+    // Visible area: the chart's panel clips it on phones (the Laser chart drops its $/kg margin).
+    const panel = svg.closest('.chart-panel');
+    const pr = panel && getComputedStyle(panel).overflow === 'hidden' ? panel.getBoundingClientRect() : full;
+    const sb = { left: Math.max(full.left, pr.left), right: Math.min(full.right, pr.right), top: full.top, bottom: full.bottom };
     const texts = [...svg.querySelectorAll('text')].filter((t) => t.textContent.trim() && getComputedStyle(t).display !== 'none');
     const boxes = texts.map((t) => ({ t: t.textContent, r: t.getBoundingClientRect() }));
     for (const b of boxes) {
@@ -53,55 +57,132 @@ const LINKS = {
   laser: 'https://emhoffert.github.io/laser-learning-curve/',
 };
 
-// Phones (v1.3.0): the four primary control groups visible, all cards collapsed, comfortable
-// touch targets, and each component's date under the milestone summary.
+// Phones (v1.3.0): results-first overview. Near-term / Stretch and Settings above the result; the
+// chart controls are in the Settings sheet, not on the page; three aligned rows (threshold, date).
 const MOBILE_OVERVIEW = `(() => {
   const p = [];
-  const vis = (el) => el && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden';
-  for (const [name, sel] of [['Show', '.tech-seg'], ['Cost milestones', '#target-seg'], ['Horizontal axis', '[aria-labelledby=lbl-axis]'], ['Production rate', '#scenario-seg']]) {
-    const el = document.querySelector(sel);
-    if (!vis(el)) p.push(name + ' controls not visible');
-    for (const btn of el.querySelectorAll('button')) {
-      const r = btn.getBoundingClientRect();
-      if (r.height < 44) p.push(name + ' button "' + btn.textContent.trim() + '" is ' + Math.round(r.height) + 'px tall');
-      if (btn.scrollWidth > btn.clientWidth + 1) p.push(name + ' button "' + btn.textContent.trim() + '" truncated');
-      if (r.left < 0 || r.right > innerWidth) p.push(name + ' button "' + btn.textContent.trim() + '" outside the viewport');
-    }
-  }
-  if (document.querySelectorAll('.row-summary[aria-expanded=true]').length || !document.getElementById('detail').hidden) p.push('a component is expanded on load');
+  const vis = (el) => !!el && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const touch = (name, el) => {
+    const r = el.getBoundingClientRect();
+    if (!vis(el)) p.push(name + ' not visible');
+    if (r.height < 44 || r.width < 44) p.push(name + ' is ' + Math.round(r.width) + 'x' + Math.round(r.height) + 'px');
+    if (el.scrollWidth > el.clientWidth + 1) p.push(name + ' truncated');
+    if (r.left < 0 || r.right > innerWidth) p.push(name + ' outside the viewport');
+  };
+  for (const btn of document.querySelectorAll('.m-ms button:not([hidden])')) touch('milestone button "' + btn.textContent + '"', btn);
+  touch('Settings button', document.getElementById('m-settings'));
+  if (vis(document.querySelector('.composite-controls'))) p.push('chart controls shown on the page (should be in Settings)');
+  if (vis(document.getElementById('targets-headline'))) p.push('desktop headline shown on a phone');
+  const text = (id) => document.getElementById(id).textContent;
+  if (text('purpose') !== 'Explore how increased production reduces costs of space launch, photovoltaics, and lasers.') p.push('purpose: ' + text('purpose'));
+  if (text('m-label') !== 'All three illustrative cost thresholds reached by' || text('m-value') !== 'Mid 2030' || text('m-rate') !== 'Modeled at Medium production rate') p.push('result: ' + text('m-label') + ' | ' + text('m-value') + ' | ' + text('m-rate'));
+  if (!vis(document.getElementById('m-disclaimer')) || text('m-disclaimer') !== 'Illustrative component milestones, not an integrated system-cost result.') p.push('disclaimer missing');
+  if (!vis(document.querySelector('.m-chart-title')) || document.querySelector('.m-chart-title').textContent !== 'Cost trajectories') p.push('Cost trajectories heading missing');
+  if (document.documentElement.hasAttribute('data-m-detail') || !document.getElementById('detail').hidden) p.push('a component is open on load');
+  const want = { launch: 'Launch $100/kg Mid 2030', pv: 'Space PV $3/W Early 2030', laser: 'Laser $15/W optical Mid 2030' };
+  const lefts = [];
   for (const row of document.querySelectorAll('.row-summary')) {
-    if (!vis(row) || row.getBoundingClientRect().height < 44) p.push('card button too small or hidden');
-    if (!/How likely [>0-9]/.test(row.innerText) || !/·/.test(row.innerText)) p.push('card summary incomplete: ' + row.innerText.replace(/\\n/g, ' | '));
+    const id = row.closest('.tech-panel').dataset.tech;
+    touch(id + ' row', row);
+    const t = [...row.querySelectorAll('.row-name, .row-threshold, .row-date, .row-likely')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.innerText.trim()).join(' ');
+    if (!t.startsWith(want[id])) p.push(id + ' row reads "' + t + '"');
+    if (/How likely|Expand/.test(t) || row.querySelector('.row-action').getBoundingClientRect().width > 24) p.push(id + ' row shows extra text: ' + t);
+    for (const span of row.querySelectorAll('.nowrap')) if (span.getBoundingClientRect().right > innerWidth) p.push(id + ' row value outside the viewport');
+    lefts.push([row.querySelector('.row-threshold').getBoundingClientRect().left, row.querySelector('.row-date').getBoundingClientRect().left]);
   }
-  const dates = [...document.querySelectorAll('#th-dates li')].map((li) => li.innerText.replace(/\\s+/g, ' ').trim());
-  if (dates.length !== 3 || !vis(document.getElementById('th-dates'))) p.push('component dates under the summary: ' + dates.join(' / '));
+  const cols = [...document.querySelectorAll('.m-cols span')].map((s) => s.getBoundingClientRect().left);
+  for (const [a, d] of lefts) if (Math.abs(a - cols[1]) > 1 || Math.abs(d - cols[2]) > 1) p.push('row columns not aligned with their headings');
   return p;
 })()`;
 
-const cardTap = (id) => `document.querySelector('.tech-panel[data-tech=${id}] .row-summary').click()`;
-// One expanded component at a time, opened directly under its card; the tapped card stays put on
-// screen; values edited in a collapsed component are kept.
-async function mobileAccordion() {
+// Settings sheet: opens over the overview with all four control groups, closes with Done, and the
+// controls return to the page with their selections.
+async function mobileSheet() {
   const p = [];
-  const read = "({ open: [...document.querySelectorAll('.row-summary[aria-expanded=true]')].map((r) => r.closest('.tech-panel').dataset.tech).join(), under: document.getElementById('detail').previousElementSibling?.dataset.tech ?? '' })";
-  await b.evaluate(cardTap('launch')); await sleep(500);
-  let s = await b.evaluate(read);
-  if (s.open !== 'launch' || s.under !== 'launch') p.push(`after opening Launch: ${JSON.stringify(s)}`);
-  // Laser is below Launch's open analysis: bring it on screen, tap it, and it must not move.
-  await b.evaluate("document.querySelector('.tech-panel[data-tech=laser]').scrollIntoView({ block: 'center' })");
-  await sleep(200);
-  const before = await b.evaluate("document.querySelector('.tech-panel[data-tech=laser]').getBoundingClientRect().top");
-  await b.evaluate(cardTap('laser')); await sleep(500);
-  const after = await b.evaluate("document.querySelector('.tech-panel[data-tech=laser]').getBoundingClientRect().top");
-  if (Math.abs(after - before) > 2) p.push(`Laser card moved ${Math.round(after - before)}px when Launch collapsed`);
-  s = await b.evaluate(read);
-  if (s.open !== 'laser' || s.under !== 'laser') p.push(`after opening Laser: ${JSON.stringify(s)}`);
-  const kept = await b.evaluate("document.getElementById('d-target').value + '|' + document.getElementById('d-scenario').value");
-  if (kept !== '7|aggressive') p.push(`Laser values not kept across collapse/expand: ${kept}`);
-  if (await b.evaluate("document.querySelector('#detail .advanced-inputs')?.open !== false")) p.push('Advanced inputs not collapsed by default');
-  await b.evaluate(cardTap('laser')); await sleep(400);
-  if (!(await b.evaluate("document.getElementById('detail').hidden"))) p.push('tapping the open card did not collapse it');
-  await b.evaluate(cardTap('laser')); await sleep(400);
+  await b.evaluate("document.getElementById('m-settings').click()"); await sleep(400);
+  const s = await b.evaluate(`(() => {
+    const sheet = document.getElementById('m-sheet');
+    const groups = ['.tech-seg', '#target-seg', '[aria-labelledby=lbl-axis]', '#scenario-seg'].map((sel) => { const el = sheet.querySelector(sel); return el ? [...el.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return r.height >= 44 && r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; }).every(Boolean) : false; });
+    const r = sheet.getBoundingClientRect();
+    return { open: sheet.open, groups, inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight + 1, focusIn: sheet.contains(document.activeElement) };
+  })()`);
+  if (!s.open || !s.inside || !s.focusIn || s.groups.some((g) => !g)) p.push(`settings sheet ${JSON.stringify(s)}`);
+  await b.evaluate("document.querySelector('#m-sheet [data-scenario=aggressive]').click()"); await sleep(300);
+  await b.evaluate("document.getElementById('m-done').click()"); await sleep(300);
+  const after = await b.evaluate("({ open: document.getElementById('m-sheet').open, home: document.querySelector('.composite-controls').parentNode.classList.contains('composite-panel'), state: document.getElementById('m-state').hidden ? '' : document.getElementById('m-state').textContent, rate: document.getElementById('m-rate').textContent })");
+  if (after.open || !after.home || after.state !== 'High production rate' || after.rate !== 'Modeled at High production rate') p.push(`after Settings: ${JSON.stringify(after)}`);
+  await b.evaluate("document.querySelector('[data-scenario=base]').click()"); await sleep(300);
+  if (await b.evaluate("!document.getElementById('m-state').hidden")) p.push('settings note still shown at the defaults');
+  return p;
+}
+
+const cardTap = (id) => `document.querySelector('.tech-panel[data-tech=${id}] .row-summary').click()`;
+const backToOverview = async () => { if (await b.evaluate("document.documentElement.hasAttribute('data-m-detail')")) { await b.evaluate("document.getElementById('m-back').click()"); await sleep(500); } };
+// Detail screen order and contents for one technology (phones).
+const SCREEN = (id) => `(() => {
+  const p = [];
+  const d = document.getElementById('detail');
+  const top = (sel) => d.querySelector(sel)?.getBoundingClientRect().top ?? NaN;
+  const order = ['#chart', '.m-keys', '#d-lr', '[id^=d-target]', '#d-scenario', '.advanced-inputs'].map(top);
+  if (!order.every((v, i) => i === 0 || v > order[i - 1])) p.push('${id} detail order (chart, results, learning rate, threshold, rate, advanced): ' + order.map(Math.round).join(' < '));
+  const chart = d.querySelector('#chart').getBoundingClientRect();
+  if (chart.bottom > innerHeight) p.push('${id} chart not fully on the first screen');
+  if (d.querySelector('.advanced-inputs').open) p.push('${id} Advanced inputs open by default');
+  const vis = (el) => !!el && el.getBoundingClientRect().height > 0;
+  if (vis(document.getElementById('composite')) || vis(document.getElementById('m-result')) || vis(document.querySelector('.tech-panel'))) p.push('${id}: overview still visible above the detail');
+  if (document.getElementById('m-screen').getBoundingClientRect().top < -1 || scrollY > 1) p.push('${id}: detail did not open at its header');
+  if (document.activeElement !== document.getElementById('m-screen-title')) p.push('${id}: focus not on the detail heading');
+  return p;
+})()`;
+const SCREEN_TEXT = {
+  launch: { head: 'Launch|$100/kg|Mid 2030|Medium production rate', likely: 'Chance of reaching $100/kg by 2041', end: '$21.96/kg|by 2041', strip: '$1,000/kg initially → $100/kg after 682 launches' },
+  pv: { head: 'Space PV|$3/W|Early 2030|Medium production rate', likely: 'Chance of reaching $3/W by 2041', end: '$0.745/W|by 2041', strip: '$7/W initially → $3/W at 2.78 GW produced' },
+  laser: { head: 'Laser|$15/W optical|Mid 2030|Medium production rate', likely: 'Chance of reaching $15/W optical by 2041', end: '$2.85/W|optical, by 2041', strip: '$30/W optical initially → $15/W optical at 8.61 MW produced' },
+};
+const SCREEN_READ = "({ head: ['m-screen-title', 'm-screen-threshold', 'm-screen-date', 'm-screen-rate'].map((i) => document.getElementById(i).textContent).join('|'), likely: document.querySelector('.m-keys .m-key:first-child .m-key-sub').textContent, end: [...document.querySelectorAll('.m-keys .m-key:last-child span:not(.m-key-label)')].map((s) => s.textContent).join('|'), strip: document.querySelector('#detail .milestone-strip').textContent })";
+// Each detail chart's right axis is a constant multiple of its left axis: $/kg = $M x 10 (100 t),
+// $/W x 250 W/kg, $/W optical x 100 (10 kg/kW). Phones drop the Laser right axis.
+const AXES = `(() => {
+  const svg = document.querySelector('#detail #chart');
+  const num = (t) => { const m = t.replace(/[$,]/g, '').match(/^([0-9.]+)(k?)$/); return m ? +m[1] * (m[2] ? 1000 : 1) : NaN; };
+  const box = svg.getBoundingClientRect(); const mid = box.left + box.width / 2;
+  const ticks = [...svg.querySelectorAll('text')].filter((t) => !t.getAttribute('transform') && t.getAttribute('text-anchor') !== 'middle').map((t) => ({ v: num(t.textContent), r: t.getBoundingClientRect() })).filter((t) => Number.isFinite(t.v) && t.v > 0);
+  const left = ticks.filter((t) => t.r.right < mid), right = ticks.filter((t) => t.r.left > mid);
+  const y = (t) => t.r.top + t.r.height / 2;
+  const a = left[0], z = left.at(-1);
+  const at = (py) => Math.exp(Math.log(a.v) + (py - y(a)) / (y(z) - y(a)) * (Math.log(z.v) - Math.log(a.v)));
+  return { ratios: right.map((t) => t.v / at(y(t))), right: right.length, titles: [...svg.querySelectorAll('.axis-title')].map((t) => t.textContent) };
+})()`;
+async function mobileScreens(themeTag) {
+  const p = [];
+  await backToOverview();
+  for (const id of ['launch', 'pv', 'laser']) {
+    await b.evaluate(`document.querySelector('.tech-panel[data-tech=${id}]').scrollIntoView({ block: 'center' })`); await sleep(200);
+    const y0 = await b.evaluate('scrollY');
+    await b.evaluate(cardTap(id)); await sleep(700);
+    p.push(...await b.evaluate(SCREEN(id)));
+    const t = await b.evaluate(SCREEN_READ);
+    for (const k of Object.keys(t)) if (t[k] !== SCREEN_TEXT[id][k]) p.push(`${id} ${k}: "${t[k]}" (want "${SCREEN_TEXT[id][k]}")`);
+    const ax = await b.evaluate(AXES);
+    const factor = { launch: 10, pv: 250, laser: 100 }[id];
+    if (id === 'laser') { if (ax.right) p.push(`laser phone chart still shows ${ax.right} $/kg ticks`); }
+    else if (!ax.right || ax.ratios.some((r) => Math.abs(r / factor - 1) > 0.03)) p.push(`${id} axis ratio ${ax.ratios.map((r) => r.toFixed(1)).join(',')} (want ${factor})`);
+    if (id === 'launch' && !(ax.titles.includes('Cost per launch ($M per launch)') && ax.titles.includes('$/kg to orbit (100 t payload)'))) p.push(`launch axis titles ${ax.titles.join(' / ')}`);
+    if (!ax.titles.some((x) => x.startsWith('Cumulative'))) p.push(`${id} x-axis title lacks "Cumulative": ${ax.titles.join(' / ')}`);
+    if (id === 'laser') {
+      await b.shot(`${themeTag}-laser-screen`, false);
+      // An edit on the detail screen is kept, and the phone's Back returns to the same place.
+      await b.evaluate("(() => { const s = document.getElementById('d-scenario'); s.value = 'aggressive'; s.dispatchEvent(new Event('change')); })()"); await sleep(300);
+      if (await b.evaluate("document.getElementById('m-screen-rate').textContent") !== 'High production rate') p.push('detail header did not follow the production rate');
+      await b.evaluate('history.back()'); await sleep(600);
+    } else {
+      await b.evaluate("document.getElementById('m-back').click()"); await sleep(600);
+    }
+    const back = await b.evaluate(`({ detail: document.documentElement.hasAttribute('data-m-detail'), y: scrollY, focus: document.activeElement === document.querySelector('.tech-panel[data-tech=${id}] .row-summary'), row: document.querySelector('.tech-panel[data-tech=${id}] .row-date').textContent })`);
+    if (back.detail || Math.abs(back.y - y0) > 2 || !back.focus) p.push(`${id} back to overview: ${JSON.stringify({ ...back, y0 })}`);
+    if (id === 'laser' && back.row !== 'late 2028') p.push(`Laser row after High: ${back.row}`);
+  }
+  await b.evaluate("document.querySelector('[data-scenario=base]').click()"); await sleep(300);
   return p;
 }
 
@@ -162,6 +243,7 @@ try {
         // technology, inside the viewport; desktop opens on hover and closes on moving away; a
         // second click or tap closes it.
         const RP = "document.querySelector('#lbl-scenario').parentNode";
+        if (w < 600) { await b.evaluate("document.getElementById('m-settings').click()"); await sleep(300); }
         const rstate = `(() => { const n = ${RP}.querySelector('.info-pop'); const r = n.getBoundingClientRect(); return { shown: !n.hidden && r.width > 0, inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight + 400, cells: n.querySelectorAll('.rate-table td').length, active: [...n.querySelectorAll('td.active')].map((c) => c.dataset.tech + ':' + c.dataset.col).join(), text: n.textContent }; })()`;
         if (w > 600) {
           const c = await b.evaluate(`(() => { const r = ${RP}.querySelector('.info-btn').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
@@ -203,9 +285,10 @@ try {
           await tap(20, 60);
           if ((await b.evaluate(rstate)).shown) p.push('rate info did not close on a tap elsewhere');
         }
+        if (w < 600) { await b.evaluate("document.getElementById('m-sheet').close()"); await sleep(200); }
         if (await b.evaluate("document.querySelectorAll('#composite .right-axis').length")) p.push('right axis shown with All');
         if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers'); if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('near-term: expected one shared 2030 milestone band');
-        if (w < 600) p.push(...await b.evaluate(MOBILE_OVERVIEW));
+        if (w < 600) { p.push(...await b.evaluate(MOBILE_OVERVIEW)); p.push(...await mobileSheet()); }
         const caps = await b.evaluate("document.querySelectorAll('#composite .end-cap').length");
         if (caps !== 0) p.push(`${caps} endpoint caps`);
         // Curves start and end where their models do: Launch and PV at 2027, Laser at 2028; Launch at 2041,
@@ -273,7 +356,7 @@ try {
         if (s.markers !== 2 || s.bands !== 0 || s.guide !== 0) p.push(`conservative stretch markers ${s.markers}, bands ${s.bands}, guide ${s.guide}`);
         if (s.lastYear !== '2041') p.push(`conservative axis ends ${s.lastYear}`);
         const laserRow = await b.evaluate("document.querySelector('.tech-panel[data-tech=laser]').innerText");
-        if (!laserRow.includes('not by 2041')) p.push('conservative stretch: Laser panel/row does not say "not by 2041"');
+        if (!/not by 2041/i.test(laserRow)) p.push('conservative stretch: Laser panel/row does not say "not by 2041"');
         s = await set('conservative', 'nearterm');
         if (s.value !== 'mid 2037' || s.markers !== 3 || s.lastYear !== '2041') p.push(`conservative near-term ${JSON.stringify(s)}`);
         s = await set('aggressive', 'nearterm');
@@ -333,9 +416,9 @@ try {
         const flag = await b.evaluate("[...document.querySelectorAll('#composite .flag-label')].map((t) => t.textContent).join('|')");
         if (w > 600 && !flag.includes('Laser · $7/W optical')) p.push(`composite flag not updated: ${flag}`);
         if (w < 600) {
-          const order = await b.evaluate("(() => { const a = document.querySelector('#detail #d-lr').getBoundingClientRect().top; const c = document.querySelector('#detail #chart').getBoundingClientRect().top; return a < c; })()");
-          if (!order) p.push('mobile: learning-rate control is below the detail chart');
-          p.push(...await mobileAccordion());
+          await b.evaluate("document.querySelector('[data-target-set=nearterm]').click(); document.querySelector('[data-scenario=base]').click(); document.querySelector('[data-focus=all]').click()");
+          await sleep(300);
+          p.push(...await mobileScreens(tag));
         }
         return p;
       });
@@ -368,7 +451,7 @@ try {
           const maxTick = "Math.max(...[...document.querySelectorAll('#chart .tick-label')].filter((t) => +t.getAttribute('y') > 100 && t.getAttribute('text-anchor') === 'middle' && /^[0-9,.]+k?$/.test(t.textContent)).map((t) => { const s = t.textContent.replace(/,/g, ''); return s.endsWith('k') ? +s.slice(0, -1) * 1000 : +s; }))";
           const s0 = await seg();
           if (!s0 || !s0.hidden) p.push('range toggle visible in Log–log');
-          await b.evaluate("[...document.querySelectorAll('#detail .chart-head button')].find((x) => x.textContent === 'Linear').click()");
+          await b.evaluate("[...document.querySelectorAll('#detail .chart-controls button')].find((x) => x.textContent === 'Linear').click()");
           await sleep(400);
           const s1 = await seg();
           if (s1.hidden || s1.pressed !== 'Early launches') p.push(`linear range toggle ${JSON.stringify(s1)}`);
@@ -393,14 +476,16 @@ try {
           const n2 = await b.evaluate("document.querySelector('#detail .range-note').textContent");
           if (!n2.includes('first reached at launch 13,349, beyond this range')) p.push(`stretch range note "${n2}"`);
           const sure = await b.evaluate("document.getElementById('detail').innerText");
-          for (const want of ['How likely is this?', 'Probability of reaching the cost threshold', 'Threshold first reached', 'Production rate (launch cadence)', 'Cost threshold ($/kg)']) if (!sure.includes(want)) p.push(`Launch detail missing "${want}"`);
-          await b.evaluate("document.querySelector('[data-target-set=nearterm]').click(); [...document.querySelectorAll('#detail .chart-head button')].find((x) => x.textContent === 'Log–log').click()");
+          const wants = w > 600 ? ['How likely is this?', 'Probability of reaching the cost threshold', 'Threshold first reached', 'Production rate (launch cadence)', 'Cost threshold ($/kg)'] : ['Milestone progression', 'Uncertainty bands', 'Cost learning', 'Production rate (launch cadence)', 'Cost threshold ($/kg)'];
+          for (const want of wants) if (!sure.includes(want)) p.push(`Launch detail missing "${want}"`);
+          await b.evaluate("document.querySelector('[data-target-set=nearterm]').click(); [...document.querySelectorAll('#detail .chart-controls button')].find((x) => x.textContent === 'Log–log').click()");
           await sleep(300);
           return p;
         });
       }
       if (w < 600) {
-        await step('tooltip', "document.querySelector('[data-tech=laser] .expand-btn').click(); window.scrollTo(0,0)", async () => {
+        await backToOverview();
+        await step('tooltip', 'window.scrollTo(0,0)', async () => {
           const r = await b.evaluate("(() => { const s = document.getElementById('composite').getBoundingClientRect(); return { x: s.left + s.width * 0.5, y: s.top + s.height * 0.5 }; })()");
           await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] });
           await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -422,18 +507,21 @@ try {
       b.errors.length = 0;
       const p = [...await b.evaluate(CHECK), ...await b.evaluate(MOBILE_OVERVIEW)];
       await b.shot(`${tag}-overview`, true);
+      p.push(...await mobileSheet());
+      await b.evaluate("document.getElementById('m-settings').click()"); await sleep(300);
       await b.evaluate("document.querySelector('#lbl-scenario').parentNode.querySelector('.info-btn').click()");
       await sleep(200);
       const pop = await b.evaluate("(() => { const n = document.querySelector('#lbl-scenario').parentNode.querySelector('.info-pop'); const r = n.getBoundingClientRect(); const t = n.querySelector('table'); return { shown: !n.hidden && r.width > 0, inside: r.left >= 0 && r.right <= innerWidth, fits: t.scrollWidth <= n.clientWidth, wide: r.width >= innerWidth * 0.8 }; })()");
       if (!pop.shown || !pop.inside || !pop.fits || !pop.wide) p.push(`rate popover ${JSON.stringify(pop)}`);
       await b.shot(`${tag}-rate-info`, false);
-      await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await b.evaluate("document.getElementById('m-sheet').close()"); await sleep(200);
+      p.push(...await mobileScreens(tag));
       for (const id of ['launch', 'pv', 'laser']) {
         await b.evaluate(cardTap(id)); await sleep(700);
-        p.push(...(await b.evaluate(CHECK)).map((x) => `${id} expanded: ${x}`));
-        if (id === 'laser') await b.shot(`${tag}-laser-expanded`, true);
+        p.push(...(await b.evaluate(CHECK)).map((x) => `${id} detail: ${x}`));
+        await b.shot(`${tag}-${id}-detail`, true);
+        await backToOverview();
       }
-      await b.evaluate(cardTap('laser')); await sleep(300);
       const errs = [...b.errors];
       if (errs.length) p.push('console/exception: ' + errs.join(' | '));
       report(`${tag} phone`, p);

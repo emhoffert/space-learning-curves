@@ -17,7 +17,9 @@ function el(name, attrs = {}, text) {
 
 const fmtIndex = (v) => (v >= 1 ? String(Math.round(v * 10) / 10) : String(parseFloat(v.toPrecision(3))));
 
-export function chartSize(width, compact) {
+export function chartSize(width, compact, phone = false) {
+  // Phones: the chart is the overview's centrepiece, about as tall as it is wide.
+  if (phone) return Math.round(Math.min(460, Math.max(300, width * 1.02)));
   return compact ? Math.round(Math.min(380, Math.max(280, width * 0.84))) : Math.round(Math.min(440, Math.max(320, width * 0.3)));
 }
 
@@ -47,10 +49,10 @@ function measure(svg, text, cls) {
 }
 
 // Draws the chart into `svg` and returns the scales (used by the tooltip).
-export function renderComposite(svg, { models, view, focus = null, compact = false }) {
+export function renderComposite(svg, { models, view, focus = null, compact = false, phone = false }) {
   const list = Object.values(models);
   const width = Math.max(280, svg.clientWidth || svg.parentNode?.clientWidth || 800);
-  const height = chartSize(width, compact);
+  const height = chartSize(width, compact, phone);
   const calendar = view === 'calendar';
   const focused = focus ? models[focus] : null;
   const rightAxis = focused && !compact;
@@ -79,7 +81,7 @@ export function renderComposite(svg, { models, view, focus = null, compact = fal
     axes.append(el('text', { class: 'tick-label', x: m.left - 6, y: ys(v) + 4, 'text-anchor': 'end' }, fmtIndex(v)));
   }
   axes.append(el('line', { class: 'axis-line', x1: m.left, x2: m.left, y1: plotTop, y2: plotBottom }));
-  const yTitle = compact ? 'Cost index' : 'Cost index (100 = starting cost)';
+  const yTitle = compact && !phone ? 'Cost index' : 'Cost index (100 = starting cost)';
   axes.append(el('text', { class: 'axis-title', transform: `translate(${compact ? 12 : 16},${(plotTop + plotBottom) / 2}) rotate(-90)`, 'text-anchor': 'middle' }, yTitle));
 
   // x-axis: calendar on top (ticks only at the bottom), or doublings at the bottom.

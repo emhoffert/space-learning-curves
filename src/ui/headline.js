@@ -1,7 +1,6 @@
 // Compact milestone headline for the selected cost-milestone set: the latest of the three
 // component milestone years. A component milestone, not a system-cost result.
 import { allTargetsReached, horizonStatus } from '../composite/series.js';
-import { panelText } from './panels.js';
 
 const NAMES = { nearterm: 'near-term', stretch: 'stretch', custom: 'custom' };
 const EYEBROWS = { nearterm: 'Near-term component milestone', stretch: 'Stretch component milestone', custom: 'Custom component milestone' };
@@ -32,9 +31,4 @@ export function headlineText(models, targetSet) {
     value: '',
     sub: `Not reached by 2041: ${missing.map(why).join(', ')}.${reached.length ? ` Reached: ${dates(reached)}.` : ''} ${NOTE}`,
   };
-}
-
-// Each component's own milestone date, in order (shown under the summary on phones).
-export function milestoneDates(models) {
-  return Object.values(models).map((m) => ({ id: m.id, label: m.label, date: panelText(m).targetYear }));
 }

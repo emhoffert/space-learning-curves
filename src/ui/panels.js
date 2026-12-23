@@ -116,7 +116,7 @@ export function updatePanels(refs, models, state) {
     if (r.range.value !== v && document.activeElement !== r.number) r.range.value = v;
     if (document.activeElement !== r.number) r.number.value = v;
     const c = cardSummary(m);
-    r.rowMeta.replaceChildren(h('span', { class: 'nowrap', text: c.threshold }), ' · ', h('span', { class: 'nowrap', text: c.date }));
+    r.rowMeta.replaceChildren(h('span', { class: 'nowrap row-threshold', text: c.threshold }), h('span', { class: 'row-sep', 'aria-hidden': 'true', text: ' · ' }), h('span', { class: 'nowrap row-date', text: c.date }));
     r.rowLikely.textContent = `How likely ${c.likely}`;
     r.end.main.textContent = t.endOfRange.replace('End of range: ', '');
     r.end.sub.textContent = t.from;
