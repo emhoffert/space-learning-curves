@@ -304,14 +304,14 @@ main.integrated {
   }
 
   /* Result */
-  .m-result { display: flex; flex-direction: column; margin-top: 22px; }
+  .m-result { display: flex; flex-direction: column; margin-top: 18px; }
   .m-result p { margin: 0; }
-  .m-result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  .m-result-label { font-size: 1rem; font-weight: 500; text-wrap: balance; max-width: 26ch; }
-  .m-result-head .info { margin-top: 2px; }
-  .m-result-value { font-size: 2.5rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  /* One line: "All three milestones by Mid 2030", the date in semibold. */
+  .m-result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .m-result-line { font-size: 1.1875rem; line-height: 1.35; font-weight: 400; text-wrap: balance; }
+  .m-result-value { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .m-result-value:empty, .m-result-missing:empty { display: none; }
-  :root[data-theme='ssl'] .m-result-value { font-family: var(--serif); font-weight: 600; color: var(--cardinal); }
+  :root[data-theme='ssl'] .m-result-value { color: var(--cardinal); }
   .m-result-missing { margin-top: 6px !important; font-size: 0.9375rem; }
   .m-result-rate { margin-top: 2px !important; font-size: 0.875rem; color: var(--muted); }
   .m-disclaimer { display: block; margin: 12px 0 0; font-size: 0.8125rem; color: var(--muted); }
@@ -416,8 +416,6 @@ main.integrated {
   :root:not([data-theme='ssl']) .composite-head h1 { font-size: 1.3125rem; font-weight: 600; letter-spacing: -0.01em; }
   :root:not([data-theme='ssl']) .composite-head .purpose { font-size: 0.875rem; }
   :root:not([data-theme='ssl']) .m-ms button { font-size: 0.9375rem; }
-  :root:not([data-theme='ssl']) .m-result-label { font-size: 0.9375rem; }
-  :root:not([data-theme='ssl']) .m-result-value { font-size: 2.125rem; font-weight: 600; letter-spacing: -0.02em; }
   :root:not([data-theme='ssl']) .tech-panels .row-summary .row-name { font-weight: 550; }
   :root:not([data-theme='ssl']) .row-summary .row-meta .row-threshold { font-weight: 500; }
   :root:not([data-theme='ssl']) .row-summary .row-meta .row-date { font-weight: 400; }
@@ -437,6 +435,7 @@ main.integrated {
   .m-bar { gap: 8px; }
   .m-ms button { padding: 0 12px; }
   .m-settings { width: 44px; padding: 0; justify-content: center; }
+  .m-result-line { font-size: 1rem; }
   .m-settings span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 

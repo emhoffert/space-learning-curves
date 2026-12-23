@@ -22,16 +22,21 @@ test('fixed phone copy', () => {
 
 test('overview result: all three reached, at the production rate', () => {
   assert.deepEqual(phoneResult(at().models(), 'base'), {
-    label: 'All three illustrative cost thresholds reached by', value: 'Mid 2030', missing: '', rate: 'Modeled at Medium production rate',
+    label: 'All three milestones by', value: 'Mid 2030', missing: '', rate: 'Modeled at Medium production rate',
   });
   const s = at({ targetSet: 'stretch' });
   assert.equal(phoneResult(s.models(), 'base').value, 'Mid 2035');
+  // Custom thresholds use the same sentence and update with the edit.
+  s.set({ techs: { laser: { target: 10 } } });
+  const c = phoneResult(s.models(), 'base');
+  assert.equal(c.label, 'All three milestones by');
+  assert.match(c.value, /^(Early|Mid|Late) 20[34][0-9]$/);
 });
 
 test('overview result: a threshold after 2041 is named, with its date only as an extrapolation', () => {
   const s = at({ scenario: 'conservative', targetSet: 'stretch' });
   assert.deepEqual(phoneResult(s.models(), 'conservative'), {
-    label: 'Not all three illustrative cost thresholds are reached by 2041', value: '',
+    label: 'Not all three milestones reached by 2041', value: '',
     missing: 'Laser: projected late 2046 (extrapolated past 2041)', rate: 'Modeled at Low production rate',
   });
   assert.equal(phoneResult(s.models(), 'mixed').rate, 'Modeled at Mixed production rate');

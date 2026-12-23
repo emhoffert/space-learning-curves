@@ -18,11 +18,11 @@ export function phoneResult(models, scenario) {
   const list = Object.values(models);
   const rate = `Modeled at ${rateName(scenario)} production rate`;
   const all = allTargetsReached(list);
-  if (all) return { label: 'All three illustrative cost thresholds reached by', value: cap(all.label), missing: '', rate };
+  if (all) return { label: 'All three milestones by', value: cap(all.label), missing: '', rate };
   const missing = list.filter((m) => horizonStatus(m) !== 'reached').map((m) => (horizonStatus(m) === 'after-horizon'
     ? `${m.label}: projected ${m.target.label} (extrapolated past 2041)`
     : `${m.label}: not within its modeled range`)).join(' · ');
-  return { label: 'Not all three illustrative cost thresholds are reached by 2041', value: '', missing, rate };
+  return { label: 'Not all three milestones reached by 2041', value: '', missing, rate };
 }
 
 export function rowCells(model) {

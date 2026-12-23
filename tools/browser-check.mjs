@@ -75,7 +75,7 @@ const MOBILE_OVERVIEW = `(() => {
   if (vis(document.getElementById('targets-headline'))) p.push('desktop headline shown on a phone');
   const text = (id) => document.getElementById(id).textContent;
   if (text('purpose') !== 'Explore how increased production reduces costs of space launch, photovoltaics, and lasers.') p.push('purpose: ' + text('purpose'));
-  if (text('m-label') !== 'All three illustrative cost thresholds reached by' || text('m-value') !== 'Mid 2030' || text('m-rate') !== 'Modeled at Medium production rate') p.push('result: ' + text('m-label') + ' | ' + text('m-value') + ' | ' + text('m-rate'));
+  if (text('m-label') !== 'All three milestones by' || text('m-value') !== 'Mid 2030' || text('m-rate') !== 'Modeled at Medium production rate') p.push('result: ' + text('m-label') + ' | ' + text('m-value') + ' | ' + text('m-rate'));
   if (!vis(document.getElementById('m-disclaimer')) || text('m-disclaimer') !== 'Illustrative component milestones, not an integrated system-cost result.') p.push('disclaimer missing');
   if (!vis(document.querySelector('.m-chart-title')) || document.querySelector('.m-chart-title').textContent !== 'Cost trajectories') p.push('Cost trajectories heading missing');
   if (document.documentElement.hasAttribute('data-m-detail') || !document.getElementById('detail').hidden) p.push('a component is open on load');
