@@ -48,10 +48,6 @@
               <button type="button" class="s-laser" data-focus="laser" aria-pressed="false"><span class="shape diamond" aria-hidden="true"></span>Laser</button>
             </div>
           </div>
-          <!-- Mobile only: the secondary settings collapse behind this toggle, which shows the current choices. -->
-          <button type="button" class="settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="secondary-controls">
-            <span>Chart settings</span> <span class="muted" id="settings-summary"></span> <span class="chev" aria-hidden="true">▾</span>
-          </button>
           <div class="secondary-controls" id="secondary-controls">
             <div class="ctl-group">
               <span class="ctl-head"><span class="ctl-label" id="lbl-targets">Cost milestones</span><span data-info="milestones" data-info-label="cost milestones"></span></span>
@@ -62,7 +58,7 @@
               </div>
             </div>
             <div class="ctl-group">
-              <span class="ctl-head"><span class="ctl-label" id="lbl-axis">Horizontal axis</span></span>
+              <span class="ctl-head"><span class="ctl-label" id="lbl-axis">Horizontal axis</span><span data-info="axis" data-info-label="horizontal axis"></span></span>
               <div class="seg" role="group" aria-labelledby="lbl-axis">
                 <button id="view-calendar" type="button" aria-pressed="true">Year</button>
                 <button id="view-doublings" type="button" aria-pressed="false"><span class="title-long">Production doublings</span><span class="title-short">Doublings</span></button>
@@ -85,6 +81,7 @@
           <span class="th-label" id="th-label"></span>
           <span class="th-value" id="th-value"></span>
           <span class="th-sub" id="th-sub"></span>
+          <ul class="th-dates" id="th-dates" aria-label="Component milestone dates"></ul>
           <span class="th-note" id="th-note">Component milestone, not a system-cost result.</span>
         </div>
         <div class="composite-wrap">

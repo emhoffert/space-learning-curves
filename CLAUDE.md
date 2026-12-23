@@ -17,6 +17,7 @@ Browser-only dashboard that overlays the Launch, Space PV and Laser Wright's-law
 - **Targets:** Near-term ($100/kg, $3/W, $15/W optical, all in 2030 within ~6 months at Base) is the app default; Stretch is $35/kg, $1.50/W, $7/W optical (Option A, aligned within ~5 months at Base); editing any target switches to Custom (`src/targets.js`, `src/state.js`).
 - **Probabilities keep standalone semantics**: reached by the end of the range. No combined or system probability.
 - **Phase 1 shows no system economics**: no LCOE, ¢/kWh, $/kW delivered or Cost Advantage Year.
+- **Phones (v1.3.0, below 61rem / 48rem):** all four primary control groups stay visible; the milestone summary sits under the chart with each component's date; each technology is one card button (threshold · date · How likely) that expands its analysis directly beneath it, one at a time, keeping the tapped card in place (`src/main.js` onExpand). Advanced detail inputs sit in a closed "Advanced inputs" disclosure (`buildDetail(..., { compact })`). Desktop is unchanged. `tools/browser-check.mjs` checks 320/375/390/430.
 - **Launch payload** is `payloadTonnes` (default 100) in the adapter. There is no UI control until the standalone Launch update is re-vendored, because the vendored Launch chart and cards hard-code 100 t.
 - **No Stanford logos.** Keep the "not an official Stanford page" footer.
 

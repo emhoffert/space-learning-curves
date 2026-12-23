@@ -53,6 +53,58 @@ const LINKS = {
   laser: 'https://emhoffert.github.io/laser-learning-curve/',
 };
 
+// Phones (v1.3.0): the four primary control groups visible, all cards collapsed, comfortable
+// touch targets, and each component's date under the milestone summary.
+const MOBILE_OVERVIEW = `(() => {
+  const p = [];
+  const vis = (el) => el && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  for (const [name, sel] of [['Show', '.tech-seg'], ['Cost milestones', '#target-seg'], ['Horizontal axis', '[aria-labelledby=lbl-axis]'], ['Production rate', '#scenario-seg']]) {
+    const el = document.querySelector(sel);
+    if (!vis(el)) p.push(name + ' controls not visible');
+    for (const btn of el.querySelectorAll('button')) {
+      const r = btn.getBoundingClientRect();
+      if (r.height < 44) p.push(name + ' button "' + btn.textContent.trim() + '" is ' + Math.round(r.height) + 'px tall');
+      if (btn.scrollWidth > btn.clientWidth + 1) p.push(name + ' button "' + btn.textContent.trim() + '" truncated');
+      if (r.left < 0 || r.right > innerWidth) p.push(name + ' button "' + btn.textContent.trim() + '" outside the viewport');
+    }
+  }
+  if (document.querySelectorAll('.row-summary[aria-expanded=true]').length || !document.getElementById('detail').hidden) p.push('a component is expanded on load');
+  for (const row of document.querySelectorAll('.row-summary')) {
+    if (!vis(row) || row.getBoundingClientRect().height < 44) p.push('card button too small or hidden');
+    if (!/How likely [>0-9]/.test(row.innerText) || !/·/.test(row.innerText)) p.push('card summary incomplete: ' + row.innerText.replace(/\\n/g, ' | '));
+  }
+  const dates = [...document.querySelectorAll('#th-dates li')].map((li) => li.innerText.replace(/\\s+/g, ' ').trim());
+  if (dates.length !== 3 || !vis(document.getElementById('th-dates'))) p.push('component dates under the summary: ' + dates.join(' / '));
+  return p;
+})()`;
+
+const cardTap = (id) => `document.querySelector('.tech-panel[data-tech=${id}] .row-summary').click()`;
+// One expanded component at a time, opened directly under its card; the tapped card stays put on
+// screen; values edited in a collapsed component are kept.
+async function mobileAccordion() {
+  const p = [];
+  const read = "({ open: [...document.querySelectorAll('.row-summary[aria-expanded=true]')].map((r) => r.closest('.tech-panel').dataset.tech).join(), under: document.getElementById('detail').previousElementSibling?.dataset.tech ?? '' })";
+  await b.evaluate(cardTap('launch')); await sleep(500);
+  let s = await b.evaluate(read);
+  if (s.open !== 'launch' || s.under !== 'launch') p.push(`after opening Launch: ${JSON.stringify(s)}`);
+  // Laser is below Launch's open analysis: bring it on screen, tap it, and it must not move.
+  await b.evaluate("document.querySelector('.tech-panel[data-tech=laser]').scrollIntoView({ block: 'center' })");
+  await sleep(200);
+  const before = await b.evaluate("document.querySelector('.tech-panel[data-tech=laser]').getBoundingClientRect().top");
+  await b.evaluate(cardTap('laser')); await sleep(500);
+  const after = await b.evaluate("document.querySelector('.tech-panel[data-tech=laser]').getBoundingClientRect().top");
+  if (Math.abs(after - before) > 2) p.push(`Laser card moved ${Math.round(after - before)}px when Launch collapsed`);
+  s = await b.evaluate(read);
+  if (s.open !== 'laser' || s.under !== 'laser') p.push(`after opening Laser: ${JSON.stringify(s)}`);
+  const kept = await b.evaluate("document.getElementById('d-target').value + '|' + document.getElementById('d-scenario').value");
+  if (kept !== '7|aggressive') p.push(`Laser values not kept across collapse/expand: ${kept}`);
+  if (await b.evaluate("document.querySelector('#detail .advanced-inputs')?.open !== false")) p.push('Advanced inputs not collapsed by default');
+  await b.evaluate(cardTap('laser')); await sleep(400);
+  if (!(await b.evaluate("document.getElementById('detail').hidden"))) p.push('tapping the open card did not collapse it');
+  await b.evaluate(cardTap('laser')); await sleep(400);
+  return p;
+}
+
 const b = await open(9381, out);
 let failures = 0;
 const report = (name, problems) => {
@@ -109,7 +161,6 @@ try {
         // Production rate ⓘ: a comparison table from the presets, Medium highlighted for each
         // technology, inside the viewport; desktop opens on hover and closes on moving away; a
         // second click or tap closes it.
-        const opened = await b.evaluate("(() => { const t = document.getElementById('settings-toggle'); if (t.offsetParent && t.getAttribute('aria-expanded') === 'false') { t.click(); return true; } return false; })()");
         const RP = "document.querySelector('#lbl-scenario').parentNode";
         const rstate = `(() => { const n = ${RP}.querySelector('.info-pop'); const r = n.getBoundingClientRect(); return { shown: !n.hidden && r.width > 0, inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight + 400, cells: n.querySelectorAll('.rate-table td').length, active: [...n.querySelectorAll('td.active')].map((c) => c.dataset.tech + ':' + c.dataset.col).join(), text: n.textContent }; })()`;
         if (w > 600) {
@@ -152,18 +203,9 @@ try {
           await tap(20, 60);
           if ((await b.evaluate(rstate)).shown) p.push('rate info did not close on a tap elsewhere');
         }
-        if (opened) await b.evaluate("document.getElementById('settings-toggle').click()");
         if (await b.evaluate("document.querySelectorAll('#composite .right-axis').length")) p.push('right axis shown with All');
         if ((await b.evaluate("document.querySelectorAll('#composite .target-marker').length")) !== 3) p.push('expected three near-term target markers'); if ((await b.evaluate("document.querySelectorAll('#composite .milestone-band').length")) !== 1) p.push('near-term: expected one shared 2030 milestone band');
-        if (w < 600) {
-          // Phones: secondary settings start collapsed, open with one tap and close with another.
-          const state = "getComputedStyle(document.getElementById('secondary-controls')).display + '|' + document.getElementById('settings-toggle').getAttribute('aria-expanded')";
-          if (await b.evaluate(state) !== 'none|false') p.push('mobile settings not collapsed on load');
-          await b.evaluate("document.getElementById('settings-toggle').click()");
-          if (await b.evaluate(state) !== 'flex|true') p.push('mobile settings did not open');
-          await b.evaluate("document.getElementById('settings-toggle').click()");
-          if (await b.evaluate(state) !== 'none|false') p.push('mobile settings did not close');
-        }
+        if (w < 600) p.push(...await b.evaluate(MOBILE_OVERVIEW));
         const caps = await b.evaluate("document.querySelectorAll('#composite .end-cap').length");
         if (caps !== 0) p.push(`${caps} endpoint caps`);
         // Curves start and end where their models do: Launch and PV at 2027, Laser at 2028; Launch at 2041,
@@ -265,7 +307,7 @@ try {
         await b.evaluate("document.querySelector('[data-focus=pv]').click()");
         return p;
       });
-      await step('laser-expanded', "document.querySelector('[data-focus=pv]').click(); document.querySelector('[data-tech=laser] .expand-btn').click()", async () => {
+      await step('laser-expanded', "document.querySelector('[data-focus=pv]').click(); (() => { const p = document.querySelector('.tech-panel[data-tech=laser]'); const r = p.querySelector('.row-summary'); (r.offsetParent ? r : p.querySelector('.expand-btn')).click(); })()", async () => {
         const p = [];
         const href = await b.evaluate("document.querySelector('#detail .detail-head a').href");
         const want = LINKS.laser + (theme === 'ssl' ? '?theme=ssl' : '');
@@ -293,6 +335,7 @@ try {
         if (w < 600) {
           const order = await b.evaluate("(() => { const a = document.querySelector('#detail #d-lr').getBoundingClientRect().top; const c = document.querySelector('#detail #chart').getBoundingClientRect().top; return a < c; })()");
           if (!order) p.push('mobile: learning-rate control is below the detail chart');
+          p.push(...await mobileAccordion());
         }
         return p;
       });
@@ -370,6 +413,30 @@ try {
           return p;
         });
       }
+    }
+  }
+  for (const theme of ['standalone', 'ssl']) {
+    for (const w of [320, 375, 430]) {
+      const tag = `${theme}-${w}`;
+      await b.load(`${base}?theme=${theme}&dev=0`, w, 844);
+      b.errors.length = 0;
+      const p = [...await b.evaluate(CHECK), ...await b.evaluate(MOBILE_OVERVIEW)];
+      await b.shot(`${tag}-overview`, true);
+      await b.evaluate("document.querySelector('#lbl-scenario').parentNode.querySelector('.info-btn').click()");
+      await sleep(200);
+      const pop = await b.evaluate("(() => { const n = document.querySelector('#lbl-scenario').parentNode.querySelector('.info-pop'); const r = n.getBoundingClientRect(); const t = n.querySelector('table'); return { shown: !n.hidden && r.width > 0, inside: r.left >= 0 && r.right <= innerWidth, fits: t.scrollWidth <= n.clientWidth, wide: r.width >= innerWidth * 0.8 }; })()");
+      if (!pop.shown || !pop.inside || !pop.fits || !pop.wide) p.push(`rate popover ${JSON.stringify(pop)}`);
+      await b.shot(`${tag}-rate-info`, false);
+      await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      for (const id of ['launch', 'pv', 'laser']) {
+        await b.evaluate(cardTap(id)); await sleep(700);
+        p.push(...(await b.evaluate(CHECK)).map((x) => `${id} expanded: ${x}`));
+        if (id === 'laser') await b.shot(`${tag}-laser-expanded`, true);
+      }
+      await b.evaluate(cardTap('laser')); await sleep(300);
+      const errs = [...b.errors];
+      if (errs.length) p.push('console/exception: ' + errs.join(' | '));
+      report(`${tag} phone`, p);
     }
   }
 } finally {

@@ -39,6 +39,12 @@ export function panelText(model) {
   };
 }
 
+// Collapsed card on phones: threshold, modeled date and How likely, from the panel text.
+export function cardSummary(model) {
+  const t = panelText(model);
+  return { threshold: t.target.replace('Cost threshold ', ''), date: t.targetYear, likely: t.probability.split(' ')[0] };
+}
+
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -67,10 +73,14 @@ export function buildPanels(container, handlers) {
     number.addEventListener('change', () => setLr(number.value));
     r.range = range;
     r.number = number;
-    r.rowText = h('span', { class: 'row-text' });
-    r.row = h('button', { type: 'button', class: 'row-summary', 'aria-expanded': 'false' },
-      h('span', { class: 'row-name', text: LABELS[id] }), r.rowText, h('span', { class: 'chev', 'aria-hidden': 'true', text: '›' }));
-    r.row.addEventListener('click', () => handlers.onSelect(id));
+    // Phones: the whole card is one Expand / Collapse button showing threshold, date and How likely.
+    r.rowMeta = h('span', { class: 'row-meta' });
+    r.rowLikely = h('span', { class: 'row-likely' });
+    r.rowAction = h('span', { class: 'row-action', 'aria-hidden': 'true' });
+    r.row = h('button', { type: 'button', class: 'row-summary', 'aria-expanded': 'false', 'aria-controls': 'detail' },
+      h('span', { class: 'row-name' }, h('span', { class: `shape ${SHAPES[id]}`, 'aria-hidden': 'true' }), LABELS[id]),
+      h('span', { class: 'row-text' }, r.rowMeta, r.rowLikely), r.rowAction);
+    r.row.addEventListener('click', () => handlers.onExpand(id, r.panel));
     const dd = () => {
       const main = h('span');
       const sub = h('span', { class: 'sub' });
@@ -80,7 +90,7 @@ export function buildPanels(container, handlers) {
     r.focusBtn = h('button', { type: 'button', class: 'linkbtn focus-btn' });
     r.focusBtn.addEventListener('click', () => handlers.onSelect(id));
     r.expand = h('button', { type: 'button', class: 'expand-btn', 'aria-expanded': 'false', 'aria-controls': 'detail' });
-    r.expand.addEventListener('click', () => handlers.onExpand(id));
+    r.expand.addEventListener('click', () => handlers.onExpand(id, r.panel));
     r.panel = h('article', { class: `tech-panel s-${id}`, 'data-tech': id, 'aria-label': LABELS[id] },
       r.row,
       h('h2', {}, h('span', { class: `shape ${SHAPES[id]}`, 'aria-hidden': 'true' }), LABELS[id]),
@@ -105,7 +115,9 @@ export function updatePanels(refs, models, state) {
     const v = (m.lr * 100).toFixed(1);
     if (r.range.value !== v && document.activeElement !== r.number) r.range.value = v;
     if (document.activeElement !== r.number) r.number.value = v;
-    r.rowText.textContent = `${t.lr} · ${t.targetYear}`;
+    const c = cardSummary(m);
+    r.rowMeta.replaceChildren(h('span', { class: 'nowrap', text: c.threshold }), ' · ', h('span', { class: 'nowrap', text: c.date }));
+    r.rowLikely.textContent = `How likely ${c.likely}`;
     r.end.main.textContent = t.endOfRange.replace('End of range: ', '');
     r.end.sub.textContent = t.from;
     r.target.main.textContent = t.target.replace('Cost threshold ', '');
@@ -117,10 +129,13 @@ export function updatePanels(refs, models, state) {
     r.sure.sub.textContent = rest.join(' ');
     const selected = state.focus === id;
     r.panel.classList.toggle('selected', selected);
-    r.row.setAttribute('aria-expanded', String(selected));
+
     r.focusBtn.textContent = selected ? 'Clear focus' : 'Focus on chart';
     const open = state.expanded === id;
     r.expand.setAttribute('aria-expanded', String(open));
     r.expand.textContent = open ? 'Collapse ▴' : 'Expand ▾';
+    r.row.setAttribute('aria-expanded', String(open));
+    r.rowAction.textContent = open ? 'Collapse ▴' : 'Expand ▾';
+    r.panel.classList.toggle('expanded', open);
   }
 }

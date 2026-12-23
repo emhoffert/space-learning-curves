@@ -5,10 +5,10 @@ import { buildPanels, updatePanels } from './ui/panels.js';
 import { buildDetail, updateDetail } from './ui/detail.js';
 import { attachTooltip } from './ui/tooltip.js';
 import { MODEL_DETAILS_HTML } from './ui/model-details.js';
-import { headlineText } from './ui/headline.js';
+import { headlineText, milestoneDates } from './ui/headline.js';
+import { SHAPES } from './ui/format.js';
 import { horizonStatus } from './composite/series.js';
 import { chartNote } from './ui/chart-notes.js';
-import { RATE_LABELS, MILESTONE_SET_LABELS } from './ui/terms.js';
 import { infoButton, attachInfo } from './ui/info.js';
 import { markRateTables } from './ui/rate-table.js';
 
@@ -34,6 +34,15 @@ function renderChartArea() {
   $('th-sub').textContent = head.sub.replace(' Component milestone, not a system-cost result.', '');
   // On phones the dates list is hidden, but which components miss 2041 always shows.
   $('targets-headline').classList.toggle('incomplete', head.value === '');
+  // Phones: each component's own date, in a compact list under the summary.
+  $('th-dates').replaceChildren(...milestoneDates(models).map((d) => {
+    const li = document.createElement('li');
+    li.className = `s-${d.id}`;
+    li.innerHTML = `<span class="shape ${SHAPES[d.id]}" aria-hidden="true"></span><span class="th-date-name"></span> <span class="th-date-value"></span>`;
+    li.querySelector('.th-date-name').textContent = d.label;
+    li.querySelector('.th-date-value').textContent = d.date;
+    return li;
+  }));
   svg.setAttribute('aria-label', `Normalized cost index (100 = starting cost) for launch, Space PV and laser versus ${state.view === 'calendar' ? 'year' : 'doublings of cumulative production'}. Cost milestones: ${Object.values(models).map((m) => `${m.label} ${horizonStatus(m) === 'after-horizon' ? 'not by 2041' : m.target.label}`).join('; ')}.`);
 }
 
@@ -45,7 +54,8 @@ function renderControls() {
   for (const b of document.querySelectorAll('#scenario-seg button')) b.setAttribute('aria-pressed', String(b.dataset.scenario === scenario));
   markRateTables(Object.fromEntries(Object.entries(state.techs).map(([id, t]) => [id, t.scenario])));
   $('scenario-mixed').hidden = ['conservative', 'base', 'aggressive'].includes(scenario);
-  $('settings-summary').textContent = `${state.view === 'calendar' ? 'Year' : 'Doublings'} · ${RATE_LABELS[scenario] ?? 'Custom'} · ${MILESTONE_SET_LABELS[state.targetSet]}`;
+  // The Custom hint shows on phones only while Custom is selected.
+  document.querySelector('.composite-controls').classList.toggle('custom', state.targetSet === 'custom');
   for (const b of document.querySelectorAll('.tech-seg button')) b.setAttribute('aria-pressed', String(b.dataset.focus === (state.focus ?? 'all')));
   for (const b of document.querySelectorAll('#target-seg button')) b.setAttribute('aria-pressed', String(b.dataset.targetSet === state.targetSet));
 }
@@ -53,8 +63,17 @@ function renderControls() {
 const panelRefs = buildPanels($('panels'), {
   onLr: (id, lr) => store.set({ techs: { [id]: { lr } } }),
   onSelect: (id) => store.set({ focus: store.get().focus === id ? null : id }),
-  onExpand: (id) => {
+  onExpand: (id, card) => {
     const open = store.get().expanded === id ? null : id;
+    if (compactQuery.matches) {
+      // Phones: the analysis opens under its card (one at a time). Keep the tapped card where it
+      // was on screen, so collapsing a card above it does not make the page jump.
+      const before = card.getBoundingClientRect().top;
+      store.set({ expanded: open });
+      const shift = card.getBoundingClientRect().top - before;
+      if (shift) window.scrollBy({ top: shift, behavior: 'instant' });
+      return;
+    }
     store.set({ expanded: open });
     if (open) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
@@ -70,12 +89,17 @@ function renderDetail() {
     detailRefs = null;
     return;
   }
-  if (detailRefs?.id !== expanded) {
+  // Phones: the analysis sits directly under its card; wider screens keep it below the panels.
+  const anchor = compactQuery.matches ? panelRefs[expanded].panel : $('panels');
+  if (anchor.nextElementSibling !== container) anchor.after(container);
+  if (detailRefs?.id !== expanded || detailRefs.compact !== compactQuery.matches) {
     detailRefs = buildDetail(container, expanded, {
       theme,
+      compact: compactQuery.matches,
       onEdit: (patch) => store.set({ techs: { [expanded]: patch } }),
       getState: () => store.get().techs[expanded],
     });
+    detailRefs.compact = compactQuery.matches;
     container.hidden = false;
   }
   updateDetail(detailRefs, store.models()[expanded], techs[expanded]);
@@ -98,11 +122,6 @@ for (const b of document.querySelectorAll('.tech-seg button')) {
     store.set({ focus: id === 'all' || store.get().focus === id ? null : id });
   });
 }
-$('settings-toggle').addEventListener('click', () => {
-  const open = $('settings-toggle').getAttribute('aria-expanded') !== 'true';
-  $('settings-toggle').setAttribute('aria-expanded', String(open));
-  $('secondary-controls').classList.toggle('open', open);
-});
 for (const b of document.querySelectorAll('#target-seg button')) b.addEventListener('click', () => store.set({ targetSet: b.dataset.targetSet }));
 
 $('model-details-body').innerHTML = MODEL_DETAILS_HTML;

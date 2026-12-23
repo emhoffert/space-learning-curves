@@ -6,7 +6,7 @@ import * as launchChart from '../vendor/launch/chart.js';
 import * as launchCards from '../vendor/launch/cards.js';
 import { CADENCE_LIMITS, modeledDateLabel } from '../vendor/launch/cadence.js';
 import { RATE_LABELS, INFO } from './terms.js';
-import { launchLinearRange, LAUNCH_EARLY_MAX } from './detail-model.js';
+import { launchLinearRange, LAUNCH_EARLY_MAX, calendarAxisLabel } from './detail-model.js';
 import { exponentFromLearningRate, findTargetLaunch, targetLaunchCost } from '../vendor/launch/model.js';
 import { TECH_FMT } from './format.js';
 import { formatCost, formatCostPerKg, formatPercent } from '../vendor/launch/format.js';
@@ -97,7 +97,7 @@ function readValue(id, state, f) {
 
 const clean = (v) => String(parseFloat(Number(v).toPrecision(6)));
 
-export function buildDetail(container, id, { theme, onEdit, getState }) {
+export function buildDetail(container, id, { theme, onEdit, getState, compact = false }) {
   container.replaceChildren();
   container.className = `detail s-${id}`;
   // Log–log by default: Launch now spans up to 100,000 launches, which a linear axis squeezes into one corner.
@@ -133,16 +133,17 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   const core = h('section', { class: 'core', 'aria-label': `${NAMES[id]} inputs` },
     h('h3', { class: 'section-title', text: 'How does cost fall?' }),
     h('div', { class: 'field' }, h('label', { for: 'd-lr', text: 'Expected learning rate (%)' }), h('div', { class: 'paired' }, lrRange, lrNumber)));
+  const startFields = [];
   if (id === 'laser') {
     const sp = h('select', { id: 'd-startingPoint' },
       ...[['narrow', 'Narrow: $100/W at 0.01 MW'], ['base', 'Base: $30/W at 1 MW'], ['broad', 'Broad: $10/W at 10 MW'], ['custom', 'Custom']].map(([v, t]) => h('option', { value: v, text: t })));
     sp.addEventListener('change', () => onEdit(detailEdit(id, getState(), 'startingPoint', sp.value)));
     refs.startingPoint = sp;
-    core.append(h('div', { class: 'field' }, h('label', { for: sp.id, text: 'Starting point (C₀ and Q₀ together)' }), sp));
+    startFields.push(h('div', { class: 'field' }, h('label', { for: sp.id, text: 'Starting point (C₀ and Q₀ together)' }), sp));
   }
-  for (const f of FIELDS[id].core) core.append(numberField(f, 'd'));
+  for (const f of FIELDS[id].core) startFields.push(numberField(f, 'd'));
   if (id === 'launch') {
-    core.append(h('dl', { class: 'readouts' }, h('div', {}, h('dt', { text: 'Payload to orbit' }), h('dd', { text: '100 t (standalone assumption)' }))));
+    startFields.push(h('dl', { class: 'readouts' }, h('div', {}, h('dt', { text: 'Payload to orbit' }), h('dd', { text: '100 t (standalone assumption)' }))));
   }
 
   // Scenario controls.
@@ -150,10 +151,19 @@ export function buildDetail(container, id, { theme, onEdit, getState }) {
   scenario.addEventListener('change', () => onEdit(detailEdit(id, getState(), 'scenario', scenario.value)));
   refs.scenario = scenario;
   const whenFields = FIELDS[id].when.map((f) => numberField(f, 'd'));
-  core.append(h('h3', { class: 'section-title', text: 'Cost threshold and production rate' }), ...whenFields);
-  core.append(h('div', { class: 'field' }, h('label', { for: scenario.id, text: id === 'launch' ? 'Production rate (launch cadence)' : 'Production rate' }), scenario));
-  for (const f of FIELDS[id].cadence) core.append(numberField(f, 'd'));
-  core.append(sd, message);
+  const scenarioField = h('div', { class: 'field' }, h('label', { for: scenario.id, text: id === 'launch' ? 'Production rate (launch cadence)' : 'Production rate' }), scenario);
+  const cadenceFields = FIELDS[id].cadence.map((f) => numberField(f, 'd'));
+  const thresholdTitle = h('h3', { class: 'section-title', text: 'Cost threshold and production rate' });
+  if (compact) {
+    // Phones: the main choices first; starting assumptions, cadence numbers and uncertainty behind one disclosure.
+    const advanced = h('details', { class: 'disclosure advanced-inputs' },
+      h('summary', { text: 'Advanced inputs' }),
+      h('p', { class: 'small muted', text: id === 'launch' ? 'Starting cost, first-year launches, growth and learning-rate uncertainty.' : 'Starting cost and experience, first-year production, growth and learning-rate uncertainty.' }),
+      ...startFields, ...cadenceFields, sd);
+    core.append(thresholdTitle, ...whenFields, scenarioField, advanced, message);
+  } else {
+    core.append(...startFields, thresholdTitle, ...whenFields, scenarioField, ...cadenceFields, sd, message);
+  }
 
   // Chart.
   const svg = h('svg', { id: 'chart', role: 'img', 'aria-label': `${NAMES[id]} learning curve` });
@@ -252,6 +262,25 @@ function relabelThreshold(svg) {
   }
 }
 
+// Narrow phone charts: hide any centred axis tick label that would overlap the previous one in its
+// row (e.g. Launch's log axis at 320px). Only labels are hidden; the chart itself is unchanged.
+function thinTickLabels(svg) {
+  const rows = new Map();
+  for (const t of svg.querySelectorAll('text[text-anchor="middle"]')) {
+    if (!t.classList.contains('tick-label') && !t.closest('.tick, .x-axis')) continue;
+    const y = t.getAttribute('y');
+    if (!rows.has(y)) rows.set(y, []);
+    rows.get(y).push(t);
+  }
+  for (const labels of rows.values()) {
+    let last = -Infinity;
+    for (const { t, r } of labels.map((t) => ({ t, r: t.getBoundingClientRect() })).sort((a, b) => a.r.left - b.r.left)) {
+      if (r.left < last + 4) t.style.display = 'none';
+      else last = r.right;
+    }
+  }
+}
+
 function drawDetail(refs, model, state) {
   const { id } = refs;
   const b = model.bands();
@@ -269,9 +298,10 @@ function drawDetail(refs, model, state) {
       logScale: refs.log,
       target: { cost: t.value, perKg: t.displayValue, launch: t.q },
       bands,
-      calendar: { label: `Modeled calendar year (${RATE_LABELS[state.scenario]} production rate)`, ticks: launchYearTicks(model) },
+      calendar: { label: calendarAxisLabel(RATE_LABELS[state.scenario], refs.svg.getBoundingClientRect().width), ticks: launchYearTicks(model) },
     });
     relabelThreshold(refs.svg);
+    thinTickLabels(refs.svg);
     refs.chartUnits.textContent = '· $M per launch left · $/kg right (100 t payload)';
     const shownTo = LAUNCH_EARLY_MAX.toLocaleString('en-US');
     refs.rangeNote.textContent = early
@@ -313,7 +343,7 @@ function drawDetail(refs, model, state) {
     logScale: refs.log,
     target: { cost: t.value, q: t.q, label: T.fmt.cost(t.value), qLabel: t.q === null ? '' : T.fmt.q(t.q) },
     bands,
-    calendar: { label: T.labels.xCalendar(`${RATE_LABELS[state.scenario]} production rate`), ticks: cadence.yearTicks(qMax, model.cadence, q0, state.startYear) },
+    calendar: { label: calendarAxisLabel(RATE_LABELS[state.scenario], refs.svg.getBoundingClientRect().width), ticks: cadence.yearTicks(qMax, model.cadence, q0, state.startYear) },
     doublings: Array.from({ length: doublings + 1 }, (_, k) => q0 * 2 ** k),
     axes: {
       x: T.labels.x,
@@ -326,6 +356,7 @@ function drawDetail(refs, model, state) {
     },
   });
   relabelThreshold(refs.svg);
+  thinTickLabels(refs.svg);
   refs.chartUnits.textContent = T.labels.chartTitle(id === 'pv' ? wpk : state.kgPerKw);
   const lrModel = { c0, q0, lr: state.lr };
   const finalCost = model.endOfRange.cost;

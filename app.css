@@ -125,25 +125,6 @@ main.integrated {
 .tech-panel .row-summary { display: none; }
 .expand-btn[aria-expanded='true'] { border-color: var(--series); font-weight: 600; }
 
-@media (max-width: 60.99rem) {
-  .tech-panels { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
-  :root[data-theme='ssl'] .tech-panels { border-radius: 2px; }
-  .tech-panel { border: 0; border-radius: 0; border-left: 4px solid var(--series); border-bottom: 1px solid var(--border); padding: 0; gap: 0; }
-  .tech-panel:last-child { border-bottom: 0; }
-  .tech-panel.selected { box-shadow: none; background: color-mix(in srgb, var(--series) 7%, var(--surface)); }
-  .tech-panel h2, .tech-panel .stats, .tech-panel .field, .tech-panel .panel-actions { display: none; }
-  .tech-panel .row-summary {
-    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 8px 12px;
-    border: 0; border-radius: 0; background: transparent; text-align: left; color: var(--text);
-  }
-  .row-summary .row-name { font-weight: 600; color: var(--series); min-width: 5.5em; }
-  .row-summary .row-text { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-  .row-summary .chev { margin-left: auto; color: var(--muted); }
-  .tech-panel.selected .field, .tech-panel.selected .stats, .tech-panel.selected .panel-actions { display: grid; padding: 0 12px 12px; }
-  .tech-panel.selected .panel-actions { display: flex; }
-  .tech-panel.selected .row-summary .chev { transform: rotate(90deg); }
-}
-
 /* ---------- Expanded detail: the standalone layout, scoped to one technology ---------- */
 .detail { --accent: var(--series); --target: var(--text); border-top: 3px solid var(--series); padding-top: 8px; }
 .detail-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin: 0 0 10px; }
@@ -205,29 +186,16 @@ main.integrated {
 .ctl-group > .muted { align-self: flex-start; }
 .ctl-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .target-hint { flex-basis: 100%; margin: -4px 0 0; }
-.settings-toggle { display: none; }
 @media (min-width: 77.5rem) { .tech-seg { margin-left: 0; } }
 @media (max-width: 47.99rem) {
   .composite-controls { gap: 8px; }
   .composite-controls > .ctl-group { width: 100%; }
-  .settings-toggle {
-    display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 6px 12px;
-    background: var(--surface); text-align: left; font-size: 0.9rem;
-  }
-  .settings-toggle .muted { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .settings-toggle .chev { margin-left: auto; transition: transform 0.15s; }
-  .settings-toggle[aria-expanded='true'] .chev { transform: rotate(180deg); }
-  .secondary-controls { display: none; width: 100%; flex-direction: column; gap: 8px; }
-  .secondary-controls.open { display: flex; }
   .secondary-controls .ctl-group { width: 100%; }
   .targets-headline .th-sub { display: none; }
   .targets-headline.incomplete .th-sub { display: block; }
   .targets-headline { padding: 6px 10px; }
 }
 .targets-headline .th-note { flex-basis: 100%; color: var(--muted); font-size: 0.8rem; }
-@media (max-width: 47.99rem) {
-  .settings-toggle > span:first-child { white-space: nowrap; font-weight: 600; }
-}
 
 /* ---------- v1.1.1: info notes, slider colours, Launch detail polish ---------- */
 .ctl-head { display: inline-flex; align-items: center; gap: 6px; }
@@ -297,3 +265,78 @@ main.integrated {
   .info-pop .rate-table th, .info-pop .rate-table td { padding: 3px 3px; }
   .info-pop .rate-table tbody th[scope='row'] { padding-left: 6px; }
 }
+
+/* ---------- v1.3.0 mobile: progressive disclosure ---------- */
+.th-dates { display: none; }
+@media (max-width: 47.99rem) {
+  /* Level 1: all four primary controls stay visible, as full-width rows with equal buttons. */
+  .composite-controls { flex-direction: column; align-items: stretch; gap: 10px; }
+  .secondary-controls { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .composite-controls .ctl-group { width: 100%; }
+  .composite-controls .seg { display: flex; width: 100%; }
+  .composite-controls .seg button { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 6px; }
+  .composite-controls .tech-seg button, .composite-controls #target-seg button { flex: 1 1 auto; }
+  .composite-controls .seg button { white-space: nowrap; }
+  .target-hint { display: none; margin: 0; }
+  .composite-controls.custom .target-hint { display: block; }
+  /* Chart first, then the milestone summary with each component's date, then the short note. */
+  .composite-panel > .composite-head { order: 0; }
+  .composite-panel > .composite-controls { order: 1; }
+  .composite-panel > .composite-wrap { order: 2; }
+  .composite-panel > .targets-headline { order: 3; }
+  .composite-panel > .composite-note { order: 4; }
+  .th-dates { display: flex; flex-wrap: wrap; gap: 2px 14px; flex-basis: 100%; margin: 2px 0 0; padding: 0; list-style: none; font-size: 0.875rem; }
+  .th-dates li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .th-dates .th-date-name { color: var(--series); font-weight: 600; }
+  .th-dates .th-date-value { font-variant-numeric: tabular-nums; }
+  .composite-note { font-size: 0.8rem; }
+}
+/* Very narrow phones: Show wraps to two rows instead of shrinking its labels. */
+@media (max-width: 22.49rem) {
+  .composite-controls .tech-seg { display: grid; grid-template-columns: 1fr 1fr; }
+  .composite-controls .tech-seg button + button { border-left: 0; }
+}
+
+/* Level 2: compact cards; the whole card is the Expand / Collapse control. Level 3 opens under it. */
+@media (max-width: 60.99rem) {
+  .tech-panels { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tech-panel { padding: 0; gap: 0; border: 1px solid var(--border); border-left: 4px solid var(--series); border-radius: 10px; }
+  :root[data-theme='ssl'] .tech-panel { border-radius: 2px; }
+  .tech-panel.selected { box-shadow: none; background: color-mix(in srgb, var(--series) 6%, var(--surface)); }
+  :root[data-theme='ssl'] .tech-panel.selected { background: color-mix(in srgb, var(--series) 6%, var(--rail)); }
+  .tech-panel h2, .tech-panel .stats, .tech-panel .field, .tech-panel .panel-actions { display: none; }
+  .tech-panel .row-summary {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name action' 'text action';
+    align-items: center; gap: 3px 10px; width: 100%; min-height: 60px; padding: 10px 12px;
+    border: 0; border-radius: inherit; background: transparent; text-align: left; color: var(--text); font: inherit;
+  }
+  .row-summary .row-name { grid-area: name; display: inline-flex; align-items: center; gap: 7px; font-weight: 700; color: var(--series); }
+  :root[data-theme='ssl'] .row-summary .row-name { font-family: var(--serif); font-size: 1.05rem; }
+  .row-summary .row-text { grid-area: text; display: flex; flex-direction: column; gap: 1px; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .row-summary .nowrap { white-space: nowrap; }
+  .row-summary .row-meta { font-weight: 600; }
+  .row-summary .row-likely { color: var(--muted); }
+  .row-summary .row-action {
+    grid-area: action; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px;
+    font-size: 0.82rem; font-weight: 600; color: var(--series); white-space: nowrap;
+  }
+  :root[data-theme='ssl'] .row-summary .row-action { border-radius: 2px; }
+  .tech-panel.expanded { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .tech-panel.expanded .row-action { background: var(--series); border-color: var(--series); color: var(--surface); }
+  .tech-panels > .detail {
+    margin-top: -8px; padding: 10px 4px 12px; background: var(--surface);
+    border: 1px solid var(--border); border-top: 1px dashed var(--border); border-left: 4px solid var(--series); border-radius: 0 0 10px 10px;
+  }
+  :root[data-theme='ssl'] .tech-panels > .detail { border-radius: 0 0 2px 2px; }
+  .tech-panels > .detail .detail-head, .tech-panels > .detail .range-diff { padding: 0 8px; }
+  .tech-panels > .detail .chart-panel { padding: 12px 6px; }
+  .tech-panels > .detail .core, .tech-panels > .detail .deeper { padding: 12px 10px; }
+  .tech-panels > .detail .message { min-height: 0; }
+  .advanced-inputs { margin: 4px 0 0; }
+  .advanced-inputs > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+  .advanced-inputs > .small { margin: 0 0 8px; }
+}
+
+/* Safe areas (notches, rounded corners) in landscape. */
+main.integrated { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.tech-panel .row-summary:focus-visible { outline: 2px solid var(--series); outline-offset: -2px; }
