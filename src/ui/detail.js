@@ -70,6 +70,9 @@ const FIELDS = {
 const NAMES = { launch: 'Launch', pv: 'Space PV', laser: 'Laser' };
 
 // Shown under "Open full simulator": the dashboard's range runs to at least Jan 1 2041.
+// Phones: the range note above, said once inside the component's Model details instead.
+export const PHONE_SCOPE_NOTE = 'Modeled scenarios, not forecasts. Dashboard and standalone simulator horizons may differ.';
+
 export const RANGE_NOTE = 'This dashboard runs each range to at least January 1, 2041; the full simulator uses its own default range, so end-of-range values can differ.';
 
 const MODEL_NOTES = {
@@ -218,6 +221,7 @@ export function buildDetail(container, id, { theme, onEdit, getState, compact = 
     h('dl', { class: 'readouts' }, h('div', { class: 'mc-probability' }, h('dt', { text: 'Probability of reaching the cost threshold' }), refs.prob)),
     h('p', { class: 'small muted', text: `${INFO.likely} Bands show 10,000 simulated learning rates. Not a forecast, and not confidence in a particular date.` }));
   const details = h('details', { class: 'disclosure' }, h('summary', { text: 'Model details' }),
+    ...(phone ? [h('p', { class: 'note', text: PHONE_SCOPE_NOTE })] : []),
     h('p', { class: 'note', text: MODEL_NOTES[id] }),
     h('dl', { class: 'readouts' },
       h('div', {}, h('dt', { text: 'Progress ratio' }), refs.progress),
@@ -249,8 +253,7 @@ export function buildDetail(container, id, { theme, onEdit, getState, compact = 
     const keys = h('div', { class: 'm-keys' }, refs.likely.node, refs.endKey.node);
     container.append(
       h('div', { class: 'detail-grid' }, chartPanel, keys, core, deeper),
-      h('div', { class: 'detail-head' }, link),
-      h('p', { class: 'small muted range-diff', text: RANGE_NOTE }));
+      h('div', { class: 'detail-head' }, link));
     return refs;
   }
   container.append(
@@ -298,10 +301,10 @@ function relabelThreshold(svg) {
   }
 }
 
-// Phones: Launch axis titles name their units plainly ($M per launch; $/kg to orbit at 100 t).
+// Phones: Launch axis titles name their units plainly (Launch cost in $M; $/kg to orbit at 100 t).
 function relabelLaunchAxes(svg) {
   for (const node of svg.querySelectorAll('text.axis-title')) {
-    if (node.textContent === 'Cost per launch ($M)') node.textContent = 'Cost per launch ($M per launch)';
+    if (node.textContent === 'Cost per launch ($M)') node.textContent = 'Launch cost ($M)';
     else if (node.textContent === 'Cost per kg ($/kg, 100 t payload)') node.textContent = '$/kg to orbit (100 t payload)';
   }
 }

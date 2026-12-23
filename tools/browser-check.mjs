@@ -167,7 +167,7 @@ async function mobileScreens(themeTag) {
     const factor = { launch: 10, pv: 250, laser: 100 }[id];
     if (id === 'laser') { if (ax.right) p.push(`laser phone chart still shows ${ax.right} $/kg ticks`); }
     else if (!ax.right || ax.ratios.some((r) => Math.abs(r / factor - 1) > 0.03)) p.push(`${id} axis ratio ${ax.ratios.map((r) => r.toFixed(1)).join(',')} (want ${factor})`);
-    if (id === 'launch' && !(ax.titles.includes('Cost per launch ($M per launch)') && ax.titles.includes('$/kg to orbit (100 t payload)'))) p.push(`launch axis titles ${ax.titles.join(' / ')}`);
+    if (id === 'launch' && !(ax.titles.includes('Launch cost ($M)') && ax.titles.includes('$/kg to orbit (100 t payload)'))) p.push(`launch axis titles ${ax.titles.join(' / ')}`);
     if (!ax.titles.some((x) => x.startsWith('Cumulative'))) p.push(`${id} x-axis title lacks "Cumulative": ${ax.titles.join(' / ')}`);
     if (id === 'laser') {
       await b.shot(`${themeTag}-laser-screen`, false);
@@ -396,7 +396,9 @@ try {
         const want = LINKS.laser + (theme === 'ssl' ? '?theme=ssl' : '');
         if (href !== want) p.push(`simulator link ${href}`);
         const diff = await b.evaluate("document.querySelector('#detail .range-diff')?.textContent ?? ''");
-        if (!diff.startsWith('This dashboard runs each range to at least January 1, 2041')) p.push(`range note under the simulator link: "${diff}"`);
+        const scope = await b.evaluate("document.querySelector('#detail .deeper > .disclosure .note')?.textContent ?? ''");
+        if (w > 600 && !diff.startsWith('This dashboard runs each range to at least January 1, 2041')) p.push(`range note under the simulator link: "${diff}"`);
+        if (w < 600 && (diff || scope !== 'Modeled scenarios, not forecasts. Dashboard and standalone simulator horizons may differ.')) p.push(`phone range note: "${diff}" / Model details: "${scope}"`);
         const laserPanel = await b.evaluate("document.querySelector('.tech-panel[data-tech=laser] .stats').innerText");
         if (!laserPanel.includes('$2.85/W optical (by 2041)') || !laserPanel.includes('by 1.5 GW')) p.push(`Laser panel at Medium: ${laserPanel.replace(/\\n/g, ' | ')}`);
         const open = await b.evaluate("document.querySelectorAll('#detail .detail-grid').length");
