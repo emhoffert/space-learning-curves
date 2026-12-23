@@ -308,7 +308,7 @@ main.integrated {
   .m-result p { margin: 0; }
   /* One line: "All three milestones by Mid 2030", the date in semibold. */
   .m-result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .m-result-line { font-size: 1.1875rem; line-height: 1.35; font-weight: 400; text-wrap: balance; }
+  .m-result-line { font-size: 1.0625rem; line-height: 1.35; font-weight: 400; text-wrap: balance; }
   .m-result-value { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .m-result-value:empty, .m-result-missing:empty { display: none; }
   :root[data-theme='ssl'] .m-result-value { color: var(--cardinal); }
