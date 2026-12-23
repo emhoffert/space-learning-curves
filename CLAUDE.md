@@ -1,4 +1,6 @@
-# Space Learning Curves (integrated dashboard)
+# Space Power Cost Learning (repo: space-learning-curves)
+
+App name: **Space Power Cost Learning** (title, `<title>`, both themes). Avoid "Integrated" in the name: it compares component learning models, not integrated system costs.
 
 Browser-only dashboard that overlays the Launch, Space PV and Laser Wright's-law simulators on one normalized cost index (100 = each technology's own starting cost). Vanilla ES modules, no dependencies, no build step. Fourth member of the family: `../launch-learning-curve`, `../space-pv-learning-curve`, `../laser-learning-curve`. Stanford SSL theme: `?theme=ssl`.
 

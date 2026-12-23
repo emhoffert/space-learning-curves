@@ -1,4 +1,6 @@
-# Space Learning Curves
+# Space Power Cost Learning
+
+Repository: `space-learning-curves`.
 
 Browser-only dashboard that compares the modeled cost learning of three space-power components on one chart:
 
