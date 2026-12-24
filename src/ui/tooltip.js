@@ -1,5 +1,5 @@
 // Tap/hover details for the composite chart: at one calendar year (or doublings value), each
-// technology's index and its actual cost in its own units. Pure text builder plus DOM wiring.
+// technology's actual cost in its own units. Pure text builder plus DOM wiring.
 import { modeledDateLabel } from '../vendor/pv/core/cadence.js';
 import { TECH_FMT } from './format.js';
 import { horizonStatus } from '../composite/series.js';
@@ -12,8 +12,6 @@ function targetWhen(m) {
   if (status === 'unreached' && m.target.year !== null) return 'not within its modeled range';
   return m.target.label;
 }
-
-const fmtIndex = (v) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
 
 export function tooltipRows(models, view, x) {
   const rows = Object.values(models).map((m) => {
@@ -33,7 +31,7 @@ export function tooltipRows(models, view, x) {
       if (x > m.doublingsAtQ(m.qMax) + 1e-9) return { id: m.id, label: m.label, text: 'beyond range' };
       q = m.q0 * 2 ** x;
     }
-    return { id: m.id, label: m.label, text: `${fmtIndex(m.indexAtQ(q))} · ${f.cost(m.displayCostAtQ(q))}` };
+    return { id: m.id, label: m.label, text: f.cost(m.displayCostAtQ(q)) };
   }
 }
 
@@ -62,7 +60,9 @@ export function attachTooltip(svg, box, getContext) {
       row.className = `tt-row s-${r.id}`;
       const a = document.createElement('span');
       a.textContent = r.label;
+      // Name | cost: every cost starts in the same column, so the $ signs line up.
       const b = document.createElement('span');
+      b.className = 'tt-cost';
       b.textContent = r.text;
       row.append(a, b);
       const sub = document.createElement('div');
