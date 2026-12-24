@@ -100,9 +100,13 @@ main.integrated {
   padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.12); font-size: 0.85rem; pointer-events: none;
 }
+.tooltip:not([hidden]) { display: grid; grid-template-columns: auto 1fr; align-items: baseline; }
+.tooltip .tt-head, .tooltip .tt-target { grid-column: 1 / -1; }
 .tooltip .tt-head { font-weight: 600; margin-bottom: 4px; }
-.tooltip .tt-row { display: flex; gap: 6px; align-items: baseline; color: var(--series); font-variant-numeric: tabular-nums; }
-.tooltip .tt-row span:last-child { color: var(--text); margin-left: auto; padding-left: 8px; }
+/* Each row is name | cost; every cost starts in the same column, so the $ signs line up. */
+.tooltip .tt-row { display: contents; color: var(--series); font-variant-numeric: tabular-nums; }
+.tooltip .tt-row > span:first-child { color: var(--series); padding-right: 14px; }
+.tooltip .tt-cost { color: var(--text); text-align: left; }
 :root[data-theme='ssl'] .tooltip { border-radius: 2px; }
 
 /* ---------- Compact technology panels ---------- */
